@@ -9,6 +9,7 @@ import { query, getClient } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 import { requireRole } from "../middleware/rbac.js";
 import { logAudit } from "../services/auditService.js";
+import { fetchWorkoutExercises } from "../services/exerciseCatalog.js";
 
 const router = Router();
 
@@ -32,7 +33,9 @@ router.get("/dashboard", async (req, res) => {
     const statsRes = await query(
       `SELECT
          COALESCE(SUM(CASE WHEN v.status = 'active' THEN 1 ELSE 0 END), 0) AS alunos_ativos,
-         COALESCE(SUM(CASE WHEN v.status = 'pending' THEN 1 ELSE 0 END), 0) AS alunos_pendentes
+         COALESCE(SUM(CASE WHEN v.status = 'pending' AND v.aluno_id NOT IN (
+           SELECT va.aluno_id FROM vinculos_aluno_personal va WHERE va.status = 'active'
+         ) THEN 1 ELSE 0 END), 0) AS alunos_pendentes
        FROM vinculos_aluno_personal v
        WHERE v.personal_id = $1`,
       [personalId]
@@ -71,7 +74,10 @@ router.get("/alunos", async (req, res) => {
     const personalId = req.user.id;
     const { status } = req.query;
 
-    let filterSql = "WHERE v.personal_id = $1";
+    let filterSql = `WHERE v.personal_id = $1
+      AND (v.status != 'pending' OR v.aluno_id NOT IN (
+        SELECT va.aluno_id FROM vinculos_aluno_personal va WHERE va.status = 'active'
+      ))`;
     const params = [personalId];
 
     if (
@@ -208,6 +214,15 @@ router.patch("/vinculos/:id", async (req, res) => {
        RETURNING *`,
       [status, vinculoId, personalId]
     );
+
+    if (status === "active") {
+      await query(
+        `UPDATE vinculos_aluno_personal
+         SET status = 'terminated', atualizado_em = CURRENT_TIMESTAMP
+         WHERE aluno_id = $1 AND status = 'pending' AND id != $2`,
+        [alunoId, vinculoId]
+      );
+    }
 
     // RN09: Trilha de auditoria
     await logAudit({
@@ -568,11 +583,8 @@ router.get("/treinos/:id", async (req, res) => {
     );
     if (!t.rows.length)
       return res.status(404).json({ error: "Treino não encontrado." });
-    const ex = await query(
-      "SELECT * FROM treino_exercicios WHERE treino_id=$1 ORDER BY ordem",
-      [Number(req.params.id)]
-    );
-    return res.json({ ...t.rows[0], exercicios: ex.rows });
+    const ex = await fetchWorkoutExercises(query, Number(req.params.id));
+    return res.json({ ...t.rows[0], exercicios: ex });
   } catch {
     return res.status(500).json({ error: "Falha ao carregar ficha." });
   }

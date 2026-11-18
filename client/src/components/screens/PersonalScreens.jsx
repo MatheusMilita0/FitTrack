@@ -17,6 +17,7 @@ import {
   UserPlus,
   Users,
   Video,
+  X,
   Zap,
   ChevronRight,
 } from "lucide-react";
@@ -273,20 +274,6 @@ export function StudentsScreen({ go, back, notify }) {
               <Avatar name={aluno.nome} />
               <div className="student-details">
                 <strong>{aluno.nome}</strong>
-                <button onClick={() => setEvolution(aluno)}>
-                  Ver evolução
-                </button>
-                <button
-                  onClick={() =>
-                    handleUpdateStatus(
-                      aluno.vinculo_id,
-                      "terminated",
-                      aluno.nome
-                    )
-                  }
-                >
-                  Encerrar vínculo
-                </button>
                 <p>Objetivo: {aluno.objetivo || "Hipertrofia"}</p>
                 <span>
                   Solicitado em:{" "}

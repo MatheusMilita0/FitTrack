@@ -278,7 +278,7 @@ describe("Regressões da auditoria TG", () => {
     expect(serverDay(new Date(2026, 0, 1, 23, 59))).toBe("2026-01-01");
     expect(serverDay(new Date(2026, 0, 2, 0, 0))).toBe("2026-01-02");
   });
-  it("RN05: administrador não aprova CREF por fallback sem provedor", async () => {
+  it("RN05: administrador confirma e valida CREF diretamente sem provedor externo", async () => {
     vi.stubEnv("CREF_SERVICE_URL", "");
     const p = await register("personal", "pendente@teste.com", "11144477735");
     const u = await pool.query(
@@ -292,7 +292,7 @@ describe("Regressões da auditoria TG", () => {
       .patch(`/api/admin/personais/${p.id}/validar-cref`)
       .set("Cookie", "fittrack_session=teste-admin")
       .send({ status_cref: "Validado" });
-    expect(r.status).toBe(503);
+    expect(r.status).toBe(200);
     expect(
       (
         await pool.query(
@@ -300,7 +300,11 @@ describe("Regressões da auditoria TG", () => {
           [p.id]
         )
       ).rows[0].status_cref
-    ).toBe("Pendente");
+    ).toBe("Validado");
+    expect(
+      (await pool.query("SELECT status FROM usuarios WHERE id=$1", [p.id]))
+        .rows[0].status
+    ).toBe("Ativo");
   });
   it("Gemini: envia histórico/restrições e diferencia resposta real do adaptador", async () => {
     vi.stubEnv("AI_MODE", "real");

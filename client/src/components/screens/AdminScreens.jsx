@@ -297,14 +297,15 @@ export function AdminDashboard({ user, openAccount, notify }) {
                             </button>
                           )}
                         {u.tipo === "personal" &&
-                          u.status_cref === "Pendente" && (
+                          u.status_cref !== "Validado" &&
+                          !isBlocked && (
                             <button
                               onClick={() => {
                                 handleValidarCref(u.id, "Validado");
                                 setMenuUser(null);
                               }}
                             >
-                              Homologar CREF após conferência
+                              Homologar CREF
                             </button>
                           )}
                         {u.id !== user.id && (

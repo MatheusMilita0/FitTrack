@@ -164,3 +164,23 @@ export function catalogDto(row) {
     source: "catalogo-local",
   };
 }
+export async function fetchWorkoutExercises(queryFn, treinoId) {
+  const res = await queryFn(
+    `SELECT te.id, te.ordem, te.exercise_id, te.nome, te.grupo_muscular,
+            te.series_padrao, te.reps_padrao, te.descanso_padrao, te.carga_padrao,
+            te.gif_url, te.notas, ec.imagens_caminhos
+     FROM treino_exercicios te
+     LEFT JOIN exercicios_catalogo ec ON ec.id = te.exercise_id
+     WHERE te.treino_id = $1
+     ORDER BY te.ordem ASC`,
+    [treinoId]
+  );
+  return res.rows.map(({ imagens_caminhos, ...row }) => ({
+    ...row,
+    gif_url:
+      row.gif_url ||
+      (Array.isArray(imagens_caminhos)
+        ? mediaUrls(imagens_caminhos)[0] || ""
+        : ""),
+  }));
+}

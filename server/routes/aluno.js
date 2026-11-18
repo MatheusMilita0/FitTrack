@@ -17,6 +17,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { requireRole } from "../middleware/rbac.js";
 import { gerarRecomendacaoTreino } from "../services/aiService.js";
 import { logAudit } from "../services/auditService.js";
+import { fetchWorkoutExercises } from "../services/exerciseCatalog.js";
 
 const router = Router();
 
@@ -91,15 +92,10 @@ router.get("/dashboard", async (req, res) => {
       if (match) {
         treinoDoDia = match;
         // Busca exercícios do treino
-        const exerciciosRes = await query(
-          `SELECT id, ordem, exercise_id, nome, grupo_muscular, series_padrao,
-                  reps_padrao, descanso_padrao, carga_padrao, gif_url, notas
-           FROM treino_exercicios
-           WHERE treino_id = $1
-           ORDER BY ordem ASC`,
-          [treinoDoDia.id]
+        treinoDoDia.exercicios = await fetchWorkoutExercises(
+          query,
+          treinoDoDia.id
         );
-        treinoDoDia.exercicios = exerciciosRes.rows;
       }
     }
 
@@ -335,26 +331,12 @@ router.get("/treinos", async (req, res) => {
 
     // Para cada treino atribuído, carrega exercícios
     for (const treino of atribuidosRes.rows) {
-      const exRes = await query(
-        `SELECT id, ordem, exercise_id, nome, grupo_muscular, series_padrao, reps_padrao, descanso_padrao, carga_padrao, gif_url, notas
-         FROM treino_exercicios
-         WHERE treino_id = $1
-         ORDER BY ordem ASC`,
-        [treino.id]
-      );
-      treino.exercicios = exRes.rows;
+      treino.exercicios = await fetchWorkoutExercises(query, treino.id);
     }
 
     // Para cada modelo da biblioteca, carrega exercícios com o mesmo contrato
     for (const modelo of modelosRes.rows) {
-      const exRes = await query(
-        `SELECT id, ordem, exercise_id, nome, grupo_muscular, series_padrao, reps_padrao, descanso_padrao, carga_padrao, gif_url, notas
-         FROM treino_exercicios
-         WHERE treino_id = $1
-         ORDER BY ordem ASC`,
-        [modelo.id]
-      );
-      modelo.exercicios = exRes.rows;
+      modelo.exercicios = await fetchWorkoutExercises(query, modelo.id);
     }
 
     return res.json({

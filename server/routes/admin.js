@@ -1,5 +1,4 @@
 import { Router } from "express";
-import { validarCrefExterno } from "../services/crefService.js";
 import { validateWorkout } from "../utils/workout.js";
 import { query, getClient } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -150,23 +149,6 @@ router.patch("/personais/:id/validar-cref", async (req, res) => {
       });
     }
 
-    if (status_cref === "Validado") {
-      const data = await query(
-        "SELECT p.cref, p.area_formacao, u.nome FROM perfis_personais p JOIN usuarios u ON u.id=p.usuario_id WHERE p.usuario_id=$1",
-        [targetUserId]
-      );
-      if (!data.rows.length)
-        return res
-          .status(404)
-          .json({ error: "Perfil de personal não encontrado." });
-      const check = await validarCrefExterno(data.rows[0]);
-      if (check.mock || check.status !== "Validado")
-        return res.status(503).json({
-          error:
-            "CREF não confirmado pelo serviço externo. Cadastro permanece pendente.",
-          validacao: check,
-        });
-    }
     const result = await query(
       `UPDATE perfis_personais
        SET status_cref = $1, atualizado_em = CURRENT_TIMESTAMP
