@@ -97,7 +97,7 @@ export function CatalogBrowser({ onSelect, selectedIds = [] }) {
       aria-label="Catálogo de exercícios em português"
     >
       <label className="search-field">
-        Buscar exercício
+        <span>Buscar exercício</span>
         <input
           value={q}
           onChange={change(setQ)}
@@ -126,9 +126,15 @@ export function CatalogBrowser({ onSelect, selectedIds = [] }) {
       </div>
       {loading && <p role="status">Carregando catálogo local…</p>}
       {error && (
-        <div role="alert">
+        <div role="alert" className="inline-banner error">
           <p>{error}</p>
-          <button onClick={() => setRetry(retry + 1)}>Tentar novamente</button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => setRetry(retry + 1)}
+          >
+            Tentar novamente
+          </button>
         </div>
       )}
       {!loading && !error && !items.length && (
@@ -165,28 +171,43 @@ export function CatalogBrowser({ onSelect, selectedIds = [] }) {
                     necessária.
                   </p>
                 )}
-                <button onClick={() => setDetail(ex)}>Como executar</button>
-                {onSelect && (
-                  <PrimaryButton
-                    disabled={selectedIds.includes(ex.id)}
-                    onClick={() => onSelect(ex)}
+                <div className="library-actions-col">
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => setDetail(ex)}
                   >
-                    {selectedIds.includes(ex.id)
-                      ? "Adicionado"
-                      : "Adicionar à ficha"}
-                  </PrimaryButton>
-                )}
+                    Como executar
+                  </button>
+                  {onSelect && (
+                    <PrimaryButton
+                      disabled={selectedIds.includes(ex.id)}
+                      onClick={() => onSelect(ex)}
+                    >
+                      {selectedIds.includes(ex.id)
+                        ? "Adicionado"
+                        : "Adicionar à ficha"}
+                    </PrimaryButton>
+                  )}
+                </div>
               </div>
             </article>
           ))}
         </div>
       )}
-      <div className="filter-row">
-        <button disabled={!page || loading} onClick={() => setPage(page - 1)}>
+      <div className="pagination-row">
+        <button
+          type="button"
+          className="chip-btn"
+          disabled={!page || loading}
+          onClick={() => setPage(page - 1)}
+        >
           Anterior
         </button>
         <span>Página {page + 1}</span>
         <button
+          type="button"
+          className="chip-btn"
           disabled={items.length < 24 || loading}
           onClick={() => setPage(page + 1)}
         >

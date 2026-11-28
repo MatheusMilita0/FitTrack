@@ -5,6 +5,7 @@ import { readHistory } from "../services/historyService.js";
 import { gerarRecomendacaoTreino } from "../services/aiService.js";
 import { Router } from "express";
 import { validateWorkout } from "../utils/workout.js";
+import { enrichWorkoutExercises } from "../services/exerciseCatalog.js";
 import { query, getClient } from "../db.js";
 import { requireAuth } from "../middleware/auth.js";
 import { requireRole } from "../middleware/rbac.js";
@@ -32,8 +33,9 @@ router.get("/dashboard", async (req, res) => {
     const statsRes = await query(
       `SELECT
          COALESCE(SUM(CASE WHEN v.status = 'active' THEN 1 ELSE 0 END), 0) AS alunos_ativos,
-         COALESCE(SUM(CASE WHEN v.status = 'pending' THEN 1 ELSE 0 END), 0) AS alunos_pendentes
+         COALESCE(SUM(CASE WHEN v.status = 'pending' AND va.id IS NULL THEN 1 ELSE 0 END), 0) AS alunos_pendentes
        FROM vinculos_aluno_personal v
+       LEFT JOIN vinculos_aluno_personal va ON va.aluno_id = v.aluno_id AND va.status = 'active'
        WHERE v.personal_id = $1`,
       [personalId]
     );
@@ -71,7 +73,7 @@ router.get("/alunos", async (req, res) => {
     const personalId = req.user.id;
     const { status } = req.query;
 
-    let filterSql = "WHERE v.personal_id = $1";
+    let filterSql = "WHERE v.personal_id = $1 AND (v.status != 'pending' OR va.id IS NULL)";
     const params = [personalId];
 
     if (
@@ -89,6 +91,7 @@ router.get("/alunos", async (req, res) => {
        FROM vinculos_aluno_personal v
        JOIN usuarios u ON u.id = v.aluno_id
        LEFT JOIN perfis_alunos p ON p.usuario_id = u.id
+       LEFT JOIN vinculos_aluno_personal va ON va.aluno_id = v.aluno_id AND va.status = 'active'
        ${filterSql}
        ORDER BY v.status ASC, u.nome ASC`,
       params
@@ -208,6 +211,15 @@ router.patch("/vinculos/:id", async (req, res) => {
        RETURNING *`,
       [status, vinculoId, personalId]
     );
+    if (status === "active") {
+      // Ao aceitar um aluno, remove outras solicitações pendentes desse aluno para outros personais
+      await query(
+        `UPDATE vinculos_aluno_personal
+         SET status = 'terminated', atualizado_em = CURRENT_TIMESTAMP
+         WHERE aluno_id = $1 AND status = 'pending' AND id != $2`,
+        [alunoId, vinculoId]
+      );
+    }
 
     // RN09: Trilha de auditoria
     await logAudit({
@@ -572,7 +584,10 @@ router.get("/treinos/:id", async (req, res) => {
       "SELECT * FROM treino_exercicios WHERE treino_id=$1 ORDER BY ordem",
       [Number(req.params.id)]
     );
-    return res.json({ ...t.rows[0], exercicios: ex.rows });
+    return res.json({
+      ...t.rows[0],
+      exercicios: await enrichWorkoutExercises(ex.rows),
+    });
   } catch {
     return res.status(500).json({ error: "Falha ao carregar ficha." });
   }

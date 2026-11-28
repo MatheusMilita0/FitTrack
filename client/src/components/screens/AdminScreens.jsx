@@ -79,7 +79,11 @@ export function AdminDashboard({ user, openAccount, notify }) {
 
   const handleValidarCref = async (targetUserId, nextStatus) => {
     try {
-      await api.validarCrefPersonal(targetUserId, nextStatus);
+      await api.validarCrefPersonal(
+        targetUserId,
+        nextStatus,
+        nextStatus === "Validado" ? { homologacao_manual: true } : {}
+      );
       notify(`CREF atualizado para '${nextStatus}'.`);
       loadData();
     } catch (err) {
@@ -298,14 +302,25 @@ export function AdminDashboard({ user, openAccount, notify }) {
                           )}
                         {u.tipo === "personal" &&
                           u.status_cref === "Pendente" && (
-                            <button
-                              onClick={() => {
-                                handleValidarCref(u.id, "Validado");
-                                setMenuUser(null);
-                              }}
-                            >
-                              Homologar CREF após conferência
-                            </button>
+                            <>
+                              <button
+                                onClick={() => {
+                                  handleValidarCref(u.id, "Validado");
+                                  setMenuUser(null);
+                                }}
+                              >
+                                Homologar CREF após conferência
+                              </button>
+                              <button
+                                className="danger-text"
+                                onClick={() => {
+                                  handleValidarCref(u.id, "Rejeitado");
+                                  setMenuUser(null);
+                                }}
+                              >
+                                Rejeitar CREF
+                              </button>
+                            </>
                           )}
                         {u.id !== user.id && (
                           <button
@@ -380,26 +395,36 @@ function AdminRecords() {
   return (
     <section className="chart-card">
       <h2>Biblioteca e auditoria</h2>
-      <button onClick={() => setCreating(true)}>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        onClick={() => setCreating(true)}
+      >
         Criar modelo da biblioteca
       </button>
-      <p role="alert">{error}</p>
+      {error && <p role="alert">{error}</p>}
       {models.map(t => (
-        <p key={t.id}>
-          {t.titulo} · {t.total_exercicios} exercícios{" "}
-          <button
-            onClick={async () => {
-              try {
-                await api.excluirModelo(t.id);
-                load();
-              } catch (e) {
-                setError(e.message);
-              }
-            }}
-          >
-            Excluir modelo
-          </button>
-        </p>
+        <div className="meal-card" key={t.id}>
+          <strong>
+            {t.titulo} · {t.total_exercicios} exercícios
+          </strong>
+          <div className="meal-card-actions">
+            <button
+              type="button"
+              className="chip-btn danger"
+              onClick={async () => {
+                try {
+                  await api.excluirModelo(t.id);
+                  load();
+                } catch (e) {
+                  setError(e.message);
+                }
+              }}
+            >
+              Excluir modelo
+            </button>
+          </div>
+        </div>
       ))}
       <details>
         <summary>Últimas operações registradas</summary>

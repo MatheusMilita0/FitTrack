@@ -48,6 +48,7 @@ describe("Catálogo próprio PT-BR", () => {
     ).toBe(true);
   });
   it("busca, filtra e pagina no banco sem chamada externa", async () => {
+    vi.stubEnv("EXERCISE_MEDIA_BASE_URL", "");
     await seedCatalog(pool, rows.slice(0, 8), "teste");
     const fetch = vi
       .spyOn(global, "fetch")

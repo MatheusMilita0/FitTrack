@@ -47,7 +47,9 @@ export function NutritionAdminPanel() {
         value={q}
         onChange={e => setQ(e.target.value)}
       />
-      <button onClick={search}>Buscar para revisão</button>
+      <button type="button" className="btn btn-secondary" onClick={search}>
+        Buscar para revisão
+      </button>
       <label>
         Alimento TACO
         <select

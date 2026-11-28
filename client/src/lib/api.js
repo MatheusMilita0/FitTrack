@@ -277,10 +277,10 @@ export const api = {
       body: { status },
     }),
 
-  validarCrefPersonal: (personalId, status_cref) =>
+  validarCrefPersonal: (personalId, status_cref, options = {}) =>
     apiRequest(`/api/admin/personais/${personalId}/validar-cref`, {
       method: "PATCH",
-      body: { status_cref },
+      body: { status_cref, ...options },
     }),
 
   // 7. Catálogo de Exercícios (/api/exercicios)

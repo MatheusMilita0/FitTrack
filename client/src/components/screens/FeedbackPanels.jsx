@@ -103,6 +103,8 @@ export function StudentFeedbackPanel({ executions }) {
             <p>{item.resposta_personal || "Aguardando orientação"}</p>
             {!item.visualizado_pelo_personal && (
               <button
+                type="button"
+                className="chip-btn danger"
                 onClick={async () => {
                   try {
                     await api.excluirFeedback(item.id);
@@ -158,7 +160,9 @@ export function ProfessionalFeedback({ item, onUpdated }) {
         (viewed ? (
           <FeedbackVideo url={item.video_url} />
         ) : (
-          <button onClick={view}>Registrar visualização e liberar vídeo</button>
+          <button type="button" className="btn btn-secondary" onClick={view}>
+            Registrar visualização e liberar vídeo
+          </button>
         ))}
       <InputField
         label="Orientação técnica"
@@ -190,6 +194,8 @@ export function EvolutionSheet({ aluno, close }) {
       {data && (
         <>
           <button
+            type="button"
+            className="btn btn-secondary"
             onClick={async () => {
               try {
                 setSuggestion(
@@ -217,6 +223,8 @@ export function EvolutionSheet({ aluno, close }) {
               ))}
               <p>{suggestion.disclaimer}</p>
               <button
+                type="button"
+                className="btn btn-secondary"
                 onClick={async () => {
                   try {
                     await api.criarTreino({

@@ -99,7 +99,12 @@ export function VideoCapture({ file, onFile, error }) {
           onChange={e => choose(e.target.files?.[0])}
         />
       </label>
-      <button type="button" disabled={recording} onClick={start}>
+      <button
+        type="button"
+        className="btn btn-secondary"
+        disabled={recording}
+        onClick={start}
+      >
         Gravar com a câmera
       </button>
       {recording && (
@@ -111,7 +116,11 @@ export function VideoCapture({ file, onFile, error }) {
             playsInline
             style={{ width: "100%", maxHeight: 300 }}
           />
-          <button type="button" onClick={() => recorder.current.stop()}>
+          <button
+            type="button"
+            className="chip-btn danger"
+            onClick={() => recorder.current.stop()}
+          >
             Parar gravação
           </button>
         </>
@@ -121,7 +130,11 @@ export function VideoCapture({ file, onFile, error }) {
           <p>
             {file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB
           </p>
-          <button type="button" onClick={() => onFile(null)}>
+          <button
+            type="button"
+            className="chip-btn danger"
+            onClick={() => onFile(null)}
+          >
             Remover arquivo
           </button>
         </>

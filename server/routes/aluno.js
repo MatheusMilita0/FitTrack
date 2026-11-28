@@ -7,6 +7,7 @@ import {
 } from "../services/aiWorkflow.js";
 import { readHistory } from "../services/historyService.js";
 import { Router } from "express";
+import { enrichWorkoutExercises } from "../services/exerciseCatalog.js";
 import {
   calculatePortions,
   saveDailyMeal,
@@ -99,7 +100,9 @@ router.get("/dashboard", async (req, res) => {
            ORDER BY ordem ASC`,
           [treinoDoDia.id]
         );
-        treinoDoDia.exercicios = exerciciosRes.rows;
+        treinoDoDia.exercicios = await enrichWorkoutExercises(
+          exerciciosRes.rows
+        );
       }
     }
 
@@ -342,7 +345,7 @@ router.get("/treinos", async (req, res) => {
          ORDER BY ordem ASC`,
         [treino.id]
       );
-      treino.exercicios = exRes.rows;
+      treino.exercicios = await enrichWorkoutExercises(exRes.rows);
     }
 
     // Para cada modelo da biblioteca, carrega exercícios com o mesmo contrato
@@ -354,7 +357,7 @@ router.get("/treinos", async (req, res) => {
          ORDER BY ordem ASC`,
         [modelo.id]
       );
-      modelo.exercicios = exRes.rows;
+      modelo.exercicios = await enrichWorkoutExercises(exRes.rows);
     }
 
     return res.json({

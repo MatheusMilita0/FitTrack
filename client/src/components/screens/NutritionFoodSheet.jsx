@@ -136,13 +136,14 @@ export function NutritionFoodSheet({ close, notify, onAdded, manual }) {
       close={close}
       className="nutrition-food-sheet"
     >
-      <p>
+      <p style={{ marginBottom: "14px" }}>
         Valores por 100 g de parte comestível. Escolha o alimento e o preparo
         corretos.
       </p>
       <form onSubmit={save} className="stack-form">
         <InputField
           label="Título da refeição"
+          placeholder="Ex.: Almoço, Café da manhã"
           value={title}
           onChange={e => setTitle(e.target.value)}
           required
@@ -173,9 +174,10 @@ export function NutritionFoodSheet({ close, notify, onAdded, manual }) {
             </button>
           ))}
         </div>
-        <div className="filter-row">
+        <div className="pagination-row">
           <button
             type="button"
+            className="chip-btn"
             disabled={!page || loading}
             onClick={() => setPage(page - 1)}
           >
@@ -184,6 +186,7 @@ export function NutritionFoodSheet({ close, notify, onAdded, manual }) {
           <span>Página {page + 1}</span>
           <button
             type="button"
+            className="chip-btn"
             disabled={foods.length < 24 || loading}
             onClick={() => setPage(page + 1)}
           >
@@ -195,23 +198,25 @@ export function NutritionFoodSheet({ close, notify, onAdded, manual }) {
             <h3>{selected.nome}</h3>
             <p>{selected.preparo}</p>
             <div className="field-pair">
-              <label>
+              <label className="field-label">
                 Medida
-                <select
-                  aria-label="Medida consumida"
-                  value={unit}
-                  onChange={e => {
-                    setUnit(e.target.value);
-                    setQuantity(e.target.value === "g" ? "100" : "1");
-                  }}
-                >
-                  <option value="g">Gramas</option>
-                  {selected.medidas.map(m => (
-                    <option key={m.id} value={m.id}>
-                      {m.nome.toLocaleLowerCase("pt-BR")} — {fmt(m.gramas)} g
-                    </option>
-                  ))}
-                </select>
+                <div className="select-field">
+                  <select
+                    aria-label="Medida consumida"
+                    value={unit}
+                    onChange={e => {
+                      setUnit(e.target.value);
+                      setQuantity(e.target.value === "g" ? "100" : "1");
+                    }}
+                  >
+                    <option value="g">Gramas</option>
+                    {selected.medidas.map(m => (
+                      <option key={m.id} value={m.id}>
+                        {m.nome.toLocaleLowerCase("pt-BR")} — {fmt(m.gramas)} g
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </label>
               <InputField
                 label="Quantidade consumida"
@@ -250,6 +255,7 @@ export function NutritionFoodSheet({ close, notify, onAdded, manual }) {
             </div>
             <button
               type="button"
+              className="chip-btn danger"
               onClick={() => setBasket(basket.filter((_, idx) => idx !== i))}
             >
               Remover
@@ -290,9 +296,15 @@ export function NutritionFoodSheet({ close, notify, onAdded, manual }) {
           {saving ? "Registrando…" : "Salvar no diário"}
         </PrimaryButton>
       </form>
-      <button className="text-link" onClick={() => setManualMode(true)}>
-        Inserir valores manualmente
-      </button>
+      <div style={{ marginTop: "14px", textAlign: "center" }}>
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => setManualMode(true)}
+        >
+          Inserir valores manualmente
+        </button>
+      </div>
     </Sheet>
   );
 }

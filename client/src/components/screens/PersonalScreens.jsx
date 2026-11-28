@@ -17,6 +17,7 @@ import {
   UserPlus,
   Users,
   Video,
+  X,
   Zap,
   ChevronRight,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
   BottomNav,
   EmptyState,
   ExerciseThumb,
+  FullscreenGif,
   Header,
   InputField,
   KPI,
@@ -37,6 +39,7 @@ import {
 
 export function PersonalDashboard({ user, profile, go, openAccount }) {
   const [data, setData] = useState(null);
+  const [editingWorkout, setEditingWorkout] = useState(null);
 
   useEffect(() => {
     api
@@ -44,6 +47,17 @@ export function PersonalDashboard({ user, profile, go, openAccount }) {
       .then(res => setData(res))
       .catch(err => console.error("Erro no dashboard do personal:", err));
   }, []);
+
+  if (editingWorkout) {
+    return (
+      <CreateWorkoutScreen
+        initialWorkout={editingWorkout}
+        go={() => setEditingWorkout(null)}
+        back={() => setEditingWorkout(null)}
+        notify={msg => console.info(msg)}
+      />
+    );
+  }
 
   const alunosAtivos = data?.alunos_ativos || 0;
   const alunosPendentes = data?.alunos_pendentes || 0;
@@ -139,7 +153,7 @@ export function PersonalDashboard({ user, profile, go, openAccount }) {
         </button>
       </div>
 
-      <WorkoutManagement go={go} />
+      <WorkoutManagement go={go} onEdit={setEditingWorkout} />
       <BottomNav role="personal" active="dashboard" go={go} />
     </section>
   );
@@ -172,7 +186,9 @@ export function StudentsScreen({ go, back, notify }) {
       notify(
         status === "active"
           ? `${nomeAluno} foi aprovado(a) como seu aluno.`
-          : `Solicitação de ${nomeAluno} foi recusada.`
+          : status === "terminated"
+            ? `Vínculo com ${nomeAluno} foi encerrado.`
+            : `Solicitação de ${nomeAluno} foi recusada.`
       );
       loadAlunos();
     } catch (err) {
@@ -228,25 +244,33 @@ export function StudentsScreen({ go, back, notify }) {
               <Avatar name={aluno.nome} />
               <div className="student-details">
                 <strong>{aluno.nome}</strong>
-                <button onClick={() => setEvolution(aluno)}>
-                  Ver evolução
-                </button>
-                <button
-                  onClick={() =>
-                    handleUpdateStatus(
-                      aluno.vinculo_id,
-                      "terminated",
-                      aluno.nome
-                    )
-                  }
-                >
-                  Encerrar vínculo
-                </button>
                 <p>{aluno.objetivo || "Acompanhamento geral"}</p>
                 <span>
                   Meta: {aluno.meta_treinos_semana || 4}x/semana ·{" "}
                   {aluno.peso_kg || "--"}kg
                 </span>
+                <div className="student-inline-actions">
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    onClick={() => setEvolution(aluno)}
+                  >
+                    Ver evolução
+                  </button>
+                  <button
+                    type="button"
+                    className="chip-btn danger"
+                    onClick={() =>
+                      handleUpdateStatus(
+                        aluno.vinculo_id,
+                        "terminated",
+                        aluno.nome
+                      )
+                    }
+                  >
+                    Encerrar vínculo
+                  </button>
+                </div>
               </div>
               <button
                 className="icon-button subtle"
@@ -273,33 +297,24 @@ export function StudentsScreen({ go, back, notify }) {
               <Avatar name={aluno.nome} />
               <div className="student-details">
                 <strong>{aluno.nome}</strong>
-                <button onClick={() => setEvolution(aluno)}>
-                  Ver evolução
-                </button>
-                <button
-                  onClick={() =>
-                    handleUpdateStatus(
-                      aluno.vinculo_id,
-                      "terminated",
-                      aluno.nome
-                    )
-                  }
-                >
-                  Encerrar vínculo
-                </button>
                 <p>Objetivo: {aluno.objetivo || "Hipertrofia"}</p>
                 <span>
                   Solicitado em:{" "}
-                  {new Date(aluno.vinculo_criado_em).toLocaleDateString()}
+                  {aluno.vinculo_criado_em
+                    ? new Date(aluno.vinculo_criado_em).toLocaleDateString(
+                        "pt-BR"
+                      )
+                    : "Recente"}
                 </span>
               </div>
-              <div className="student-actions">
+              <div className="pending-actions">
                 <button
-                  className="approve"
+                  className="accept"
                   onClick={() =>
                     handleUpdateStatus(aluno.vinculo_id, "active", aluno.nome)
                   }
                   title="Aprovar aluno"
+                  aria-label={`Aprovar ${aluno.nome}`}
                 >
                   <Check size={16} />
                 </button>
@@ -309,6 +324,7 @@ export function StudentsScreen({ go, back, notify }) {
                     handleUpdateStatus(aluno.vinculo_id, "rejected", aluno.nome)
                   }
                   title="Recusar solicitação"
+                  aria-label={`Recusar ${aluno.nome}`}
                 >
                   <X size={16} />
                 </button>
@@ -341,6 +357,7 @@ export function CreateWorkoutScreen({
   const [items, setItems] = useState(initialWorkout?.exercicios || []);
   const [query, setQuery] = useState("");
   const [saving, setSaving] = useState(false);
+  const [previewExercise, setPreviewExercise] = useState(null);
 
   const addExercise = ex => {
     setItems([
@@ -353,7 +370,8 @@ export function CreateWorkoutScreen({
         reps_padrao: "12",
         descanso_padrao: "75s",
         carga_padrao: "0",
-        gif_url: ex.imageUrl || "",
+        gif_url: ex.imageUrl || ex.images?.[0] || "",
+        images: ex.images || [],
         notas: ex.instructions?.length
           ? ex.instructions.join("\n")
           : "Instruções ausentes na base. Revisão profissional necessária.",
@@ -539,7 +557,7 @@ export function CreateWorkoutScreen({
         onSelect={addExercise}
         selectedIds={items.map(ex => ex.exercise_id)}
       />
-      <div className="section-title create-title" style={{ marginTop: "24px" }}>
+      <div className="section-title create-title">
         <div>
           <span className="eyebrow">EXERCÍCIOS ADICIONADOS</span>
           <h2>Estrutura da Ficha</h2>
@@ -555,9 +573,25 @@ export function CreateWorkoutScreen({
           {items.map((exercise, index) => (
             <article key={index} className="added-exercise">
               <GripVertical size={19} />
-              <ExerciseThumb image={exercise.gif_url} small />
+              <button
+                type="button"
+                className="gif-trigger"
+                onClick={() => setPreviewExercise(exercise)}
+                aria-label={`Ver demonstração de ${exercise.nome}`}
+                title="Ver demonstração"
+              >
+                <ExerciseThumb image={exercise.gif_url} small />
+              </button>
               <div className="added-body">
                 <strong>{exercise.nome}</strong>
+                <button
+                  type="button"
+                  className="text-link"
+                  style={{ display: "block", fontSize: "11px", marginTop: "2px" }}
+                  onClick={() => setPreviewExercise(exercise)}
+                >
+                  Ver demonstração
+                </button>
                 <div className="exercise-inputs">
                   <label>
                     Séries
@@ -614,6 +648,13 @@ export function CreateWorkoutScreen({
           Salvar e atribuir <ArrowUpRight size={18} />
         </PrimaryButton>
       </div>
+
+      {previewExercise && (
+        <FullscreenGif
+          exercise={previewExercise}
+          close={() => setPreviewExercise(null)}
+        />
+      )}
     </section>
   );
 }
@@ -710,26 +751,30 @@ export function AssignWorkoutScreen({ go, back, notify }) {
         </div>
       </label>
 
-      <p role="alert">{loadError}</p>
       {loadError && (
-        <button
-          onClick={() => {
-            setLoading(true);
-            Promise.all([
-              api.getPersonalTreinos(),
-              api.getPersonalAlunos("active"),
-            ])
-              .then(([t, a]) => {
-                setTreinos(t);
-                setAlunos(a);
-                setLoadError("");
-              })
-              .catch(e => setLoadError(e.message))
-              .finally(() => setLoading(false));
-          }}
-        >
-          Tentar novamente
-        </button>
+        <div className="inline-banner error" role="alert">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => {
+              setLoading(true);
+              Promise.all([
+                api.getPersonalTreinos(),
+                api.getPersonalAlunos("active"),
+              ])
+                .then(([t, a]) => {
+                  setTreinos(t);
+                  setAlunos(a);
+                  setLoadError("");
+                })
+                .catch(e => setLoadError(e.message))
+                .finally(() => setLoading(false));
+            }}
+          >
+            Tentar novamente
+          </button>
+        </div>
       )}
       <fieldset className="chart-card">
         <legend>
@@ -1028,14 +1073,19 @@ export function PersonalChatScreen({ go, back, notify }) {
             )}
           </div>
 
-          <label className="search-field">
-            Link HTTPS do vídeo (opcional)
-            <input
-              type="url"
-              value={videoUrl}
-              onChange={e => setVideoUrl(e.target.value)}
-            />
-          </label>
+          <div className="chat-video-field">
+            <label className="field-label">
+              <span>Link HTTPS do vídeo (opcional)</span>
+              <span className="input-box" style={{ height: "42px", borderRadius: "999px" }}>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={videoUrl}
+                  onChange={e => setVideoUrl(e.target.value)}
+                />
+              </span>
+            </label>
+          </div>
           <div className="chat-input">
             <input
               value={text}
@@ -1060,10 +1110,9 @@ export function PersonalChatScreen({ go, back, notify }) {
   );
 }
 
-function WorkoutManagement({ go }) {
+function WorkoutManagement({ go, onEdit }) {
   const [items, setItems] = useState([]),
-    [error, setError] = useState(""),
-    [editing, setEditing] = useState(null);
+    [error, setError] = useState("");
   const load = () =>
     api
       .getPersonalTreinos()
@@ -1072,48 +1121,47 @@ function WorkoutManagement({ go }) {
   useEffect(() => {
     load();
   }, []);
-  if (editing)
-    return (
-      <CreateWorkoutScreen
-        initialWorkout={editing}
-        go={() => {
-          setEditing(null);
-          load();
-        }}
-        back={() => setEditing(null)}
-        notify={setError}
-      />
-    );
   return (
     <section className="chart-card">
       <h2>Gerenciar fichas</h2>
-      <p role="status">{error}</p>
+      {error && <p role="status">{error}</p>}
+      {items.length === 0 && !error && (
+        <p>Nenhuma ficha cadastrada ainda. Use “Montar treino” acima.</p>
+      )}
       {items.map(t => (
         <article className="meal-card" key={t.id}>
           <strong>{t.titulo}</strong>
-          <button
-            onClick={async () => {
-              try {
-                setEditing(await api.getTreinoDetalhes(t.id));
-              } catch (e) {
-                setError(e.message);
-              }
-            }}
-          >
-            Editar
-          </button>
-          <button
-            onClick={async () => {
-              try {
-                await api.excluirTreino(t.id);
-                load();
-              } catch (e) {
-                setError(e.message);
-              }
-            }}
-          >
-            Excluir
-          </button>
+          <div className="meal-card-actions">
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={async () => {
+                try {
+                  const details = await api.getTreinoDetalhes(t.id);
+                  if (onEdit) onEdit(details);
+                  else go("create-workout");
+                } catch (e) {
+                  setError(e.message);
+                }
+              }}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              className="chip-btn danger"
+              onClick={async () => {
+                try {
+                  await api.excluirTreino(t.id);
+                  load();
+                } catch (e) {
+                  setError(e.message);
+                }
+              }}
+            >
+              Excluir
+            </button>
+          </div>
         </article>
       ))}
     </section>

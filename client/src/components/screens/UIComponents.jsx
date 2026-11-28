@@ -131,10 +131,24 @@ export function ExerciseThumb({
   image,
   alt = "Demonstração do exercício",
 }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+  }, [image]);
+  const showImage = Boolean(image) && !failed;
   return (
-    <div className={`exercise-thumb ${tint} ${small ? "thumb-small" : ""}`}>
+    <div
+      className={`exercise-thumb ${tint} ${small ? "thumb-small" : ""} ${showImage ? "has-image" : ""}`}
+    >
       <div className="exercise-grid" />
-      {image && <img src={image} alt={alt} loading="lazy" />}
+      {showImage && (
+        <img
+          src={image}
+          alt={alt}
+          loading="lazy"
+          onError={() => setFailed(true)}
+        />
+      )}
       <Dumbbell size={small ? 19 : 31} strokeWidth={1.5} />
       <span className="movement-line one" />
       <span className="movement-line two" />
@@ -507,21 +521,37 @@ export function EmptyState({ icon, title, copy }) {
 export function FullscreenGif({ exercise, close }) {
   const [detail, setDetail] = useState(exercise);
   useEffect(() => {
+    setDetail(exercise);
     let live = true;
-    if (exercise.exercise_id && !exercise.exercise_id.startsWith("manual-"))
+    const catalogId = exercise.exercise_id || exercise.id;
+    if (
+      typeof catalogId === "string" &&
+      catalogId &&
+      !catalogId.startsWith("manual-")
+    )
       api
-        .getExercicio(exercise.exercise_id)
+        .getExercicio(catalogId)
         .then(r => {
-          if (live) setDetail(r);
+          if (live) {
+            setDetail(prev => ({
+              ...prev,
+              ...r,
+              nome: prev.nome || r.nome || r.name,
+              notas: prev.notas || r.notas,
+              images: r.images?.length ? r.images : prev.images,
+            }));
+          }
         })
         .catch(() => {});
     return () => {
       live = false;
     };
   }, [exercise]);
-  const images =
-    detail.images ||
-    (detail.gif_url || detail.gifUrl ? [detail.gif_url || detail.gifUrl] : []);
+  const images = detail.images?.length
+    ? detail.images
+    : detail.gif_url || detail.gifUrl || detail.imageUrl
+      ? [detail.gif_url || detail.gifUrl || detail.imageUrl]
+      : [];
   return (
     <Sheet
       title={detail.nome || detail.name}

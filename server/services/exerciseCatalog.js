@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { query } from "../db.js";
 export const normalizeSearch = value =>
   String(value || "")
     .normalize("NFD")
@@ -163,4 +164,60 @@ export function catalogDto(row) {
     mediaConfigured: !!images.length,
     source: "catalogo-local",
   };
+}
+
+/**
+ * Enriquece exercícios de treino com URLs de mídia e instruções do catálogo local
+ * quando o registro salvo não tiver gif_url preenchido ou precisar das fotos sequenciais.
+ */
+export async function enrichWorkoutExercises(
+  exercicios,
+  base = process.env.EXERCISE_MEDIA_BASE_URL
+) {
+  if (!Array.isArray(exercicios) || exercicios.length === 0) {
+    return exercicios || [];
+  }
+  const catalogIds = [
+    ...new Set(
+      exercicios
+        .map(ex => ex.exercise_id)
+        .filter(id => typeof id === "string" && id && !id.startsWith("manual-"))
+    ),
+  ];
+
+  const catalogMap = new Map();
+  if (catalogIds.length > 0) {
+    try {
+      const placeholders = catalogIds.map((_, idx) => `$${idx + 1}`).join(",");
+      const res = await query(
+        `SELECT id, imagens_caminhos, instrucoes FROM exercicios_catalogo WHERE id IN (${placeholders})`,
+        catalogIds
+      );
+      for (const row of res.rows) {
+        catalogMap.set(row.id, row);
+      }
+    } catch {
+      // Se o catálogo ainda não estiver carregado, preserva os dados existentes do exercício
+    }
+  }
+
+  return exercicios.map(ex => {
+    const cat = catalogMap.get(ex.exercise_id);
+    const catalogImages = cat ? mediaUrls(cat.imagens_caminhos, base) : [];
+    const fallbackImages = ex.gif_url ? [ex.gif_url] : [];
+    const images = catalogImages.length ? catalogImages : fallbackImages;
+    const gifUrl = ex.gif_url || images[0] || "";
+    const instructions =
+      Array.isArray(ex.instructions) && ex.instructions.length
+        ? ex.instructions
+        : Array.isArray(cat?.instrucoes)
+          ? cat.instrucoes
+          : [];
+    return {
+      ...ex,
+      gif_url: gifUrl,
+      images,
+      instructions,
+    };
+  });
 }

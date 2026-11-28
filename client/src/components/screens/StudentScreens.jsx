@@ -134,7 +134,13 @@ export function StudentDashboard({
           <p className="chart-card" role="status">
             Metas pendentes: complete nascimento e os dados metabólicos em
             Perfil. Os registros de consumo continuam disponíveis.
-            <button onClick={() => go("profile")}>Completar perfil</button>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => go("profile")}
+            >
+              Completar perfil
+            </button>
           </p>
         )}
         <div className="top-row">
@@ -191,7 +197,13 @@ export function StudentDashboard({
         <p className="chart-card" role="status">
           Metas pendentes: complete nascimento e os dados metabólicos em Perfil.
           Os registros de consumo continuam disponíveis.
-          <button onClick={() => go("profile")}>Completar perfil</button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => go("profile")}
+          >
+            Completar perfil
+          </button>
         </p>
       )}
       <div className="top-row">
@@ -258,7 +270,10 @@ export function StudentDashboard({
               Iniciar treino <Play size={17} fill="currentColor" />
             </PrimaryButton>
           </div>
-          <ExerciseThumb tint={treino.cor_tema || "coral"} />
+          <ExerciseThumb
+            tint={treino.cor_tema || "coral"}
+            image={treino.exercicios?.[0]?.gif_url}
+          />
         </section>
       ) : (
         <section
@@ -338,19 +353,22 @@ export function StudentDashboard({
       </div>
 
       {personal && (
-        <button
-          className="text-link"
-          onClick={async () => {
-            try {
-              await api.encerrarVinculo();
-              await loadDashboard();
-            } catch (e) {
-              notify(e.message, "error");
-            }
-          }}
-        >
-          Encerrar vínculo com personal
-        </button>
+        <div style={{ margin: "14px 0 4px" }}>
+          <button
+            type="button"
+            className="chip-btn danger"
+            onClick={async () => {
+              try {
+                await api.encerrarVinculo();
+                await loadDashboard();
+              } catch (e) {
+                notify(e.message, "error");
+              }
+            }}
+          >
+            Encerrar vínculo com personal
+          </button>
+        </div>
       )}
       <button className="ai-banner" onClick={openAI}>
         <div className="spark-circle">
@@ -706,7 +724,7 @@ export function WorkoutScreen({ workout, back, finish, openRest, notify }) {
                         />
                         <span>kg</span>
                       </label>
-                      <label className="load-input" style={{ width: "55px" }}>
+                      <label className="load-input">
                         <input
                           inputMode="numeric"
                           value={reps[key] || ""}
@@ -800,7 +818,10 @@ export function LibraryScreen({ go, back, onSelectWorkout }) {
               <article className="library-card" key={treino.id}>
                 <div className={`library-visual ${treino.cor_tema || "coral"}`}>
                   <div className="library-lines" />
-                  <ExerciseThumb tint={treino.cor_tema || "coral"} />
+                  <ExerciseThumb
+            tint={treino.cor_tema || "coral"}
+            image={treino.exercicios?.[0]?.gif_url}
+          />
                   <span>{treino.tempo_estimado_min || 45} min</span>
                 </div>
                 <div className="library-body">
@@ -894,7 +915,13 @@ export function NutritionScreen({ go, back, notify }) {
           <p className="chart-card" role="status">
             Metas pendentes: complete nascimento e os dados metabólicos em
             Perfil. Os registros de consumo continuam disponíveis.
-            <button onClick={() => go("profile")}>Completar perfil</button>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => go("profile")}
+            >
+              Completar perfil
+            </button>
           </p>
         )}
         <Header
@@ -951,7 +978,13 @@ export function NutritionScreen({ go, back, notify }) {
         <p className="chart-card" role="status">
           Metas pendentes: complete nascimento e os dados metabólicos em Perfil.
           Os registros de consumo continuam disponíveis.
-          <button onClick={() => go("profile")}>Completar perfil</button>
+          <button
+            type="button"
+            className="chip-btn"
+            onClick={() => go("profile")}
+          >
+            Completar perfil
+          </button>
         </p>
       )}
       <Header
@@ -969,16 +1002,18 @@ export function NutritionScreen({ go, back, notify }) {
       {nutricao.nutrientes_totais?.valores && (
         <details className="chart-card">
           <summary>Vitaminas, minerais e nutrientes do dia</summary>
-          {Object.entries(nutricao.nutrientes_totais.valores).map(([k, v]) => (
-            <p key={k}>
-              {k.replaceAll("_", " ")}:{" "}
-              {v === null
-                ? "Não informado / total parcial"
-                : Number(v).toLocaleString("pt-BR", {
-                    maximumFractionDigits: 3,
-                  })}
-            </p>
-          ))}
+          <div className="nutrient-grid">
+            {Object.entries(nutricao.nutrientes_totais.valores).map(([k, v]) => (
+              <p key={k}>
+                <strong>{k.replaceAll("_", " ")}:</strong>{" "}
+                {v === null
+                  ? "Não informado / parcial"
+                  : Number(v).toLocaleString("pt-BR", {
+                      maximumFractionDigits: 3,
+                    })}
+              </p>
+            ))}
+          </div>
         </details>
       )}
       <div className="metabolic-card">
@@ -1424,14 +1459,19 @@ export function ChatScreen({ user, go, back, notify }) {
         )}
       </div>
 
-      <label className="search-field">
-        Link HTTPS do vídeo (opcional)
-        <input
-          type="url"
-          value={videoUrl}
-          onChange={e => setVideoUrl(e.target.value)}
-        />
-      </label>
+      <div className="chat-video-field">
+        <label className="field-label">
+          <span>Link HTTPS do vídeo (opcional)</span>
+          <span className="input-box" style={{ height: "42px", borderRadius: "999px" }}>
+            <input
+              type="url"
+              placeholder="https://..."
+              value={videoUrl}
+              onChange={e => setVideoUrl(e.target.value)}
+            />
+          </span>
+        </label>
+      </div>
       <div className="chat-input">
         <input
           value={text}
