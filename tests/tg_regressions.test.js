@@ -343,4 +343,111 @@ describe("Regressões da auditoria TG", () => {
     expect(fetch.mock.calls[0][1].body).toContain("carga");
     expect(fetch.mock.calls[0][0]).not.toContain("chave-exclusiva-do-teste");
   });
+  it("Gemini: restringe treino apenas aos exercícios registrados no banco", async () => {
+    vi.stubEnv("AI_MODE", "real");
+    vi.stubEnv("GEMINI_API_KEY", "chave-exclusiva-do-teste");
+    const catalogo = [
+      {
+        id: "Barbell_Bench_Press",
+        nome: "Supino Reto com Barra",
+        musculos_primarios: ["peito"],
+        equipamento: "barra",
+        nivel: "intermediario",
+      },
+    ];
+    const fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    titulo: "Treino Catálogo",
+                    exercicios: [
+                      {
+                        exercise_id: "Barbell_Bench_Press",
+                        nome: "Supino Reto com Barra",
+                        series: 4,
+                        repeticoes: "10",
+                        descanso: "90s",
+                      },
+                      {
+                        exercise_id: "Exercicio_Inventado",
+                        nome: "Voo Espacial Imaginário",
+                        series: 3,
+                        repeticoes: "12",
+                        descanso: "60s",
+                      },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    });
+    vi.stubGlobal("fetch", fetch);
+    const r = await gerarRecomendacaoTreino({
+      aluno: { objetivo: "Hipertrofia" },
+      exerciciosDisponiveis: catalogo,
+    });
+    expect(r.mock).toBe(false);
+    expect(r.mode).toBe("gemini");
+    expect(r.exercicios).toHaveLength(1);
+    expect(r.exercicios[0].exercise_id).toBe("Barbell_Bench_Press");
+    expect(r.exercicios[0].nome).toBe("Supino Reto com Barra");
+    expect(fetch.mock.calls[0][1].body).toContain("Barbell_Bench_Press");
+  });
+  it("Gemini: faz fallback para modelo mais leve quando o principal retorna 503", async () => {
+    vi.stubEnv("AI_MODE", "real");
+    vi.stubEnv("GEMINI_API_KEY", "chave-exclusiva-do-teste");
+    vi.stubEnv("GEMINI_MODEL", "gemini-3.8-flash");
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 503,
+        text: async () => "UNAVAILABLE",
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      titulo: "Treino Perna",
+                      exercicios: [
+                        {
+                          nome: "Agachamento",
+                          series: 4,
+                          repeticoes: "10",
+                          descanso: "60s",
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      });
+    vi.stubGlobal("fetch", fetch);
+    const r = await gerarRecomendacaoTreino({
+      aluno: { objetivo: "Hipertrofia" },
+      restricoes: "perna",
+    });
+    expect(r.mock).toBe(false);
+    expect(r.mode).toBe("gemini");
+    expect(r.modelo_usado).toBe("gemini-3.5-flash-lite");
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[0][0]).toContain("gemini-3.8-flash");
+    expect(fetch.mock.calls[1][0]).toContain("gemini-3.5-flash-lite");
+  });
 });

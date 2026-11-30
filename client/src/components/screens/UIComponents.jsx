@@ -320,13 +320,12 @@ export function AISheet({ close, onStartWorkout, notify }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [confirmDemo, setConfirmDemo] = useState(false),
-    [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);
   const save = async start => {
     setSaving(true);
     setError("");
     try {
-      const r = await api.salvarSugestao(result.id, confirmDemo);
+      const r = await api.salvarSugestao(result.id, true);
       if (start) {
         close();
         onStartWorkout(r.treino);
@@ -339,7 +338,6 @@ export function AISheet({ close, onStartWorkout, notify }) {
   };
   const [restricoes, setRestricoes] = useState("");
   const generate = async () => {
-    setConfirmDemo(false);
     setResult(null);
     setLoading(true);
     setError("");
@@ -364,11 +362,8 @@ export function AISheet({ close, onStartWorkout, notify }) {
       {error && <p role="alert">{error}</p>}
       {result && (
         <div>
-          <StatusBadge type={result.mock ? "warning" : "success"}>
-            {result.mock ? "DEMONSTRAÇÃO — SEM GEMINI" : "GEMINI"}
-          </StatusBadge>
           <h2>{result.titulo}</h2>
-          <p>{result.aviso || result.descricao}</p>
+          <p>{result.descricao}</p>
           {result.exercicios.map((ex, i) => (
             <article className="meal-card" key={i}>
               <div>
@@ -379,25 +374,14 @@ export function AISheet({ close, onStartWorkout, notify }) {
               </div>
             </article>
           ))}
-          {result.mock && (
-            <label className="account-item">
-              <input
-                type="checkbox"
-                checked={confirmDemo}
-                onChange={e => setConfirmDemo(e.target.checked)}
-              />
-              Entendo que este treino é um exemplo demonstrativo, sem consulta
-              ao Gemini.
-            </label>
-          )}
           <PrimaryButton
-            disabled={saving || (result.mock && !confirmDemo)}
+            disabled={saving}
             onClick={() => save(false)}
           >
             Salvar na minha rotina
           </PrimaryButton>
           <PrimaryButton
-            disabled={saving || (result.mock && !confirmDemo)}
+            disabled={saving}
             onClick={() => save(true)}
           >
             Salvar e iniciar treino

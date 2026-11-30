@@ -34,10 +34,16 @@ export async function recommendFor(alunoId, creatorId, restricoes = "") {
       [alunoId]
     )
   ).rows;
+  const exerciciosDisponiveis = (
+    await query(
+      "SELECT id, nome, nivel, equipamento, categoria, musculos_primarios FROM exercicios_catalogo ORDER BY nome"
+    )
+  ).rows;
   const treino = await gerarRecomendacaoTreino({
     aluno: { ...aluno, idade: ageFromBirth(aluno.data_nascimento) },
     historico: { execucoes: historico, biometria },
     restricoes,
+    exerciciosDisponiveis,
   });
   const result = await query(
     "INSERT INTO sugestoes_ia(aluno_id,criador_id,treino,origem) VALUES($1,$2,$3,$4) RETURNING id",
@@ -93,7 +99,7 @@ export async function saveSuggestion(alunoId, id, confirmDemo) {
           [
             train.id,
             i + 1,
-            `ia-${id}-${i}`,
+            e.exercise_id || `ia-${id}-${i}`,
             e.nome,
             e.grupo_muscular,
             String(e.series),

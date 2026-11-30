@@ -1061,6 +1061,16 @@ export function PersonalChatScreen({ go, back, notify }) {
                     key={m.id}
                   >
                     <p>{m.texto}</p>
+                    {m.video_url &&
+                      /^https:\/\//i.test(m.video_url) && (
+                        <a
+                          href={m.video_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Abrir vídeo
+                        </a>
+                      )}
                     <span>
                       {new Date(m.enviado_em).toLocaleTimeString("pt-BR", {
                         hour: "2-digit",

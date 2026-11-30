@@ -211,11 +211,7 @@ export function EvolutionSheet({ aluno, close }) {
           {suggestion && (
             <div>
               <h3>{suggestion.titulo}</h3>
-              <p>
-                {suggestion.mock
-                  ? "DEMONSTRAÇÃO: sem Gemini"
-                  : "Sugestão Gemini"}
-              </p>
+              <p>{suggestion.descricao}</p>
               {suggestion.exercicios.map((ex, i) => (
                 <p key={i}>
                   {ex.nome} · {ex.series} × {ex.repeticoes} · {ex.descanso}
@@ -231,6 +227,7 @@ export function EvolutionSheet({ aluno, close }) {
                       titulo: suggestion.titulo,
                       descricao: suggestion.descricao,
                       exercicios: suggestion.exercicios.map(ex => ({
+                        exercise_id: ex.exercise_id,
                         nome: ex.nome,
                         grupo_muscular: ex.grupo_muscular,
                         series_padrao: String(ex.series),
