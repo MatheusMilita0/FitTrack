@@ -128,7 +128,6 @@ describe("Bootstrap Seguro do Administrador (bootstrap-admin.js)", () => {
         })
       ).rejects.toThrow(/evitar promoção indevida/);
 
-      // Garante que o usuário aluno original NÃO foi promovido a admin nem teve dados alterados
       const checkRes = await pool.query(
         "SELECT id, nome, email, tipo, senha_hash FROM usuarios WHERE email = $1",
         ["aluno@conflito.com"]

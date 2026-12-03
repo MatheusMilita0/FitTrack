@@ -1,5 +1,4 @@
 export function csrfProtection(req, res, next) {
-  // Métodos seguros idempotentes não necessitam validação de CSRF
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     return next();
   }
@@ -7,7 +6,6 @@ export function csrfProtection(req, res, next) {
   const origin = req.headers["origin"] || req.headers["referer"];
   const host = req.headers["host"];
 
-  // Quando o cabeçalho Origin ou Referer é enviado pelo navegador, valida contra o Host atual
   if (origin && host) {
     try {
       const originUrl = new URL(origin);

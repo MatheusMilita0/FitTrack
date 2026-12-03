@@ -1,8 +1,7 @@
 import { getPool } from "../db.js";
 import { transactionContext } from "../transactionContext.js";
 
-// A mutation and its audit share one connection until the response is ready.
-// Existing service-level BEGIN/COMMIT calls participate in this outer transaction.
+// Mantém mutação e auditoria na mesma transação até a resposta ser enviada.
 export function transactionalMutation(req, res, next) {
   if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
   let connection,

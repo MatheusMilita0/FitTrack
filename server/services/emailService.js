@@ -3,12 +3,8 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-// Memória local para testes e modo mock/desenvolvimento
 const sentEmails = [];
 
-/**
- * Envia e-mail de recuperação de senha com token temporário e link
- */
 export async function sendPasswordResetEmail({ to, token, resetUrl }) {
   const subject = "Recuperação de Senha - FitTrack";
   const safeResetUrl =
@@ -46,9 +42,6 @@ Equipe FitTrack`;
   return sendEmail({ to, subject, text, html });
 }
 
-/**
- * Adaptador de envio de e-mail (Real SMTP vs Mock seguro)
- */
 export async function sendEmail({ to, subject, text, html }) {
   const emailRecord = {
     id: crypto.randomUUID(),
@@ -86,7 +79,6 @@ export async function sendEmail({ to, subject, text, html }) {
     throw Object.assign(new Error("Provedor de e-mail não configurado."), {
       status: 503,
     });
-  // Modo Mock em Desenvolvimento e Testes (deterministico e inspecionável)
   sentEmails.push(emailRecord);
   return { success: true, mode: "mock", id: emailRecord.id };
 }

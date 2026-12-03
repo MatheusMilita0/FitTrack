@@ -1,9 +1,5 @@
--- ============================================================================
--- FitTrack - Esquema de Banco de Dados PostgreSQL
--- Compatível com PostgreSQL 14+ e execução idempotente
--- ============================================================================
+-- Esquema PostgreSQL do FitTrack
 
--- 1. Usuários do Sistema (Alunos, Personais e Administradores)
 CREATE TABLE IF NOT EXISTS usuarios (
     id BIGSERIAL PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
@@ -22,7 +18,6 @@ CREATE INDEX IF NOT EXISTS idx_usuarios_email ON usuarios(email);
 CREATE INDEX IF NOT EXISTS idx_usuarios_cpf ON usuarios(cpf);
 CREATE INDEX IF NOT EXISTS idx_usuarios_tipo ON usuarios(tipo);
 
--- 2. Sessões Autenticadas (Persistência em Banco com expiração)
 CREATE TABLE IF NOT EXISTS sessoes (
     token VARCHAR(128) PRIMARY KEY,
     usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -33,7 +28,6 @@ CREATE TABLE IF NOT EXISTS sessoes (
 CREATE INDEX IF NOT EXISTS idx_sessoes_usuario ON sessoes(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_sessoes_expira ON sessoes(expira_em);
 
--- 3. Perfis de Alunos (Metas e Dados Físicos)
 CREATE TABLE IF NOT EXISTS perfis_alunos (
     id BIGSERIAL PRIMARY KEY,
     usuario_id BIGINT UNIQUE NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -51,7 +45,6 @@ CREATE TABLE IF NOT EXISTS perfis_alunos (
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- 4. Perfis de Personais (CREF, Área e Status de Validação)
 CREATE TABLE IF NOT EXISTS perfis_personais (
     id BIGSERIAL PRIMARY KEY,
     usuario_id BIGINT UNIQUE NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -65,7 +58,6 @@ CREATE TABLE IF NOT EXISTS perfis_personais (
 
 CREATE INDEX IF NOT EXISTS idx_perfis_personais_status_cref ON perfis_personais(status_cref);
 
--- 5. Vínculos entre Aluno e Personal Trainer
 CREATE TABLE IF NOT EXISTS vinculos_aluno_personal (
     id BIGSERIAL PRIMARY KEY,
     aluno_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -80,7 +72,6 @@ CREATE INDEX IF NOT EXISTS idx_vinculos_aluno ON vinculos_aluno_personal(aluno_i
 CREATE INDEX IF NOT EXISTS idx_vinculos_personal ON vinculos_aluno_personal(personal_id);
 CREATE INDEX IF NOT EXISTS idx_vinculos_status ON vinculos_aluno_personal(status);
 
--- 6. Treinos (Fichas Estruturadas e Modelos de Biblioteca)
 CREATE TABLE IF NOT EXISTS treinos (
     id BIGSERIAL PRIMARY KEY,
     criador_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -97,7 +88,6 @@ CREATE TABLE IF NOT EXISTS treinos (
 CREATE INDEX IF NOT EXISTS idx_treinos_criador ON treinos(criador_id);
 CREATE INDEX IF NOT EXISTS idx_treinos_modelo ON treinos(e_modelo);
 
--- 7. Exercícios dos Treinos (Composição e Snapshots dos Exercícios)
 CREATE TABLE IF NOT EXISTS treino_exercicios (
     id BIGSERIAL PRIMARY KEY,
     treino_id BIGINT NOT NULL REFERENCES treinos(id) ON DELETE CASCADE,
@@ -115,7 +105,6 @@ CREATE TABLE IF NOT EXISTS treino_exercicios (
 
 CREATE INDEX IF NOT EXISTS idx_treino_exercicios_treino ON treino_exercicios(treino_id);
 
--- 8. Atribuições de Treino a Alunos
 CREATE TABLE IF NOT EXISTS atribuicoes_treino (
     id BIGSERIAL PRIMARY KEY,
     treino_id BIGINT NOT NULL REFERENCES treinos(id) ON DELETE CASCADE,
@@ -129,7 +118,6 @@ CREATE TABLE IF NOT EXISTS atribuicoes_treino (
 CREATE INDEX IF NOT EXISTS idx_atribuicoes_aluno ON atribuicoes_treino(aluno_id);
 CREATE INDEX IF NOT EXISTS idx_atribuicoes_personal ON atribuicoes_treino(personal_id);
 
--- 9. Execuções Concluídas de Treino (Histórico Real de Cargas e Reps)
 CREATE TABLE IF NOT EXISTS execucoes_treino (
     id BIGSERIAL PRIMARY KEY,
     treino_id BIGINT NOT NULL REFERENCES treinos(id) ON DELETE CASCADE,
@@ -143,7 +131,6 @@ CREATE INDEX IF NOT EXISTS idx_execucoes_aluno ON execucoes_treino(aluno_id);
 CREATE INDEX IF NOT EXISTS idx_execucoes_treino ON execucoes_treino(treino_id);
 CREATE INDEX IF NOT EXISTS idx_execucoes_data ON execucoes_treino(concluido_em);
 
--- 10. Registros Diários de Nutrição e Hidratação
 CREATE TABLE IF NOT EXISTS registros_nutricao (
     id BIGSERIAL PRIMARY KEY,
     aluno_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -159,7 +146,6 @@ CREATE TABLE IF NOT EXISTS registros_nutricao (
 
 CREATE INDEX IF NOT EXISTS idx_nutricao_aluno_data ON registros_nutricao(aluno_id, data);
 
--- 11. Mensagens de Chat Entre Pares Autorizados (Aluno <-> Personal)
 CREATE TABLE IF NOT EXISTS mensagens_chat (
     id BIGSERIAL PRIMARY KEY,
     remetente_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -174,7 +160,6 @@ CREATE TABLE IF NOT EXISTS mensagens_chat (
 CREATE INDEX IF NOT EXISTS idx_chat_conversa ON mensagens_chat(remetente_id, destinatario_id);
 CREATE INDEX IF NOT EXISTS idx_chat_destinatario_lido ON mensagens_chat(destinatario_id, lido);
 
--- 12. Tokens Seguros de Recuperação de Senha (Uso Único e Expiração)
 CREATE TABLE IF NOT EXISTS tokens_recuperacao_senha (
     id BIGSERIAL PRIMARY KEY,
     usuario_id BIGINT NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -187,7 +172,6 @@ CREATE TABLE IF NOT EXISTS tokens_recuperacao_senha (
 CREATE INDEX IF NOT EXISTS idx_tokens_recuperacao_hash ON tokens_recuperacao_senha(token_hash);
 CREATE INDEX IF NOT EXISTS idx_tokens_recuperacao_usuario ON tokens_recuperacao_senha(usuario_id);
 
--- 13. Trilha de Auditoria de Operações Sensíveis
 CREATE TABLE IF NOT EXISTS auditoria_operacoes (
     id BIGSERIAL PRIMARY KEY,
     usuario_id BIGINT REFERENCES usuarios(id) ON DELETE SET NULL,
@@ -200,7 +184,6 @@ CREATE TABLE IF NOT EXISTS auditoria_operacoes (
 CREATE INDEX IF NOT EXISTS idx_auditoria_usuario ON auditoria_operacoes(usuario_id);
 CREATE INDEX IF NOT EXISTS idx_auditoria_data ON auditoria_operacoes(criado_em);
 
--- 14. Feedbacks de Treino com Mídia e Imutabilidade
 CREATE TABLE IF NOT EXISTS feedbacks_treino (
     id BIGSERIAL PRIMARY KEY,
     treino_id BIGINT NOT NULL REFERENCES treinos(id) ON DELETE CASCADE,

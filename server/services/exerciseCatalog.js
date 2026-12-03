@@ -166,10 +166,7 @@ export function catalogDto(row) {
   };
 }
 
-/**
- * Enriquece exercícios de treino com URLs de mídia e instruções do catálogo local
- * quando o registro salvo não tiver gif_url preenchido ou precisar das fotos sequenciais.
- */
+// Enriquece exercícios do treino com mídias e instruções do catálogo local.
 export async function enrichWorkoutExercises(
   exercicios,
   base = process.env.EXERCISE_MEDIA_BASE_URL
@@ -197,7 +194,7 @@ export async function enrichWorkoutExercises(
         catalogMap.set(row.id, row);
       }
     } catch {
-      // Se o catálogo ainda não estiver carregado, preserva os dados existentes do exercício
+      // Mantém dados salvos se o catálogo não estiver disponível
     }
   }
 

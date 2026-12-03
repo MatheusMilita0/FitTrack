@@ -66,14 +66,12 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
     const adminCookie = await createAdminCookie();
     const personal = await registerUser("personal", "personal_manual@teste.com", "11144477735");
 
-    // Sem homologacao_manual continua retornando 503 (RN05)
     const blocked = await request(app)
       .patch(`/api/admin/personais/${personal.id}/validar-cref`)
       .set("Cookie", adminCookie)
       .send({ status_cref: "Validado" });
     expect(blocked.status).toBe(503);
 
-    // Com homologacao_manual: true pela conferência do admin, homologa e ativa a conta
     const approved = await request(app)
       .patch(`/api/admin/personais/${personal.id}/validar-cref`)
       .set("Cookie", adminCookie)
@@ -93,7 +91,6 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
     ).rows[0];
     expect(queueRow.estado).toBe("concluido");
 
-    // Personal recém-homologado consegue acessar rotas protegidas normalmente
     const alunosRes = await request(app)
       .get("/api/personal/alunos")
       .set("Cookie", personal.cookie);
@@ -145,7 +142,6 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
       .set("Cookie", personal.cookie)
       .send({ status: "active" });
 
-    // Cria treino com gif_url vazio (simulando ficha salva antes de configurar mídia)
     const treino = await request(app)
       .post("/api/personal/treinos")
       .set("Cookie", personal.cookie)
@@ -174,7 +170,6 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
         dias_semana: ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"],
       });
 
-    // Personal visualizando detalhe do treino recebe gif_url e images resolvidos
     const personalDetail = await request(app)
       .get(`/api/personal/treinos/${treino.body.treino.id}`)
       .set("Cookie", personal.cookie);
@@ -187,7 +182,6 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
       "https://media.example.com/exercises/Barbell_Squat/1.jpg",
     ]);
 
-    // Aluno visualizando treinos e dashboard também recebe gif_url e images resolvidos
     const alunoTreinos = await request(app)
       .get("/api/aluno/treinos")
       .set("Cookie", aluno.cookie);
@@ -255,7 +249,6 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
       expect(ok.status, ok.body.error).toBe(200);
     }
 
-    // Aluno envia solicitação para ambos os personais
     const reqA = await request(app)
       .post("/api/aluno/vincular-personal")
       .set("Cookie", aluno.cookie)
@@ -268,14 +261,12 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
       .send({ personal_id: personalB.id });
     expect(reqB.status).toBe(201);
 
-    // Personal A aceita o aluno
     const acceptA = await request(app)
       .patch(`/api/personal/vinculos/${reqA.body.vinculo.id}`)
       .set("Cookie", personalA.cookie)
       .send({ status: "active" });
     expect(acceptA.status).toBe(200);
 
-    // Solicitação do aluno deve sumir da lista e contagem de pendentes do Personal B
     const listaB = await request(app)
       .get("/api/personal/alunos")
       .set("Cookie", personalB.cookie);
@@ -288,7 +279,6 @@ describe("Regressões: validação CREF pelo admin, mídia de treinos e aba Pend
     expect(dashB.status).toBe(200);
     expect(dashB.body.alunos_pendentes).toBe(0);
 
-    // Aluno já vinculado não pode solicitar outro personal
     const retryB = await request(app)
       .post("/api/aluno/vincular-personal")
       .set("Cookie", aluno.cookie)

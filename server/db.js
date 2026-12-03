@@ -18,7 +18,6 @@ export function getPoolConfig() {
     connectionString,
   };
 
-  // Configuração segura de SSL/TLS (NUNCA rejectUnauthorized: false)
   if (
     connectionString.includes("sslmode=require") ||
     connectionString.includes("ssl=true") ||

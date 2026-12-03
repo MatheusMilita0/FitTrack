@@ -14,7 +14,6 @@ const router = Router();
 router.use(requireAuth);
 router.use(requireRole("admin"));
 
-// GET /api/admin/usuarios
 router.get("/usuarios", async (req, res) => {
   try {
     const { tipo, status, busca } = req.query;
@@ -63,7 +62,6 @@ router.get("/usuarios", async (req, res) => {
   }
 });
 
-// PATCH /api/admin/usuarios/:id/status
 router.patch("/usuarios/:id/status", async (req, res) => {
   try {
     const targetUserId = Number(req.params.id);
@@ -83,7 +81,6 @@ router.patch("/usuarios/:id/status", async (req, res) => {
       });
     }
 
-    // Verifica usuário e status do CREF para garantir as invariantes de autorização
     const userCheck = await query(
       `SELECT u.id, u.tipo, u.status, p.status_cref
        FROM usuarios u
@@ -122,7 +119,6 @@ router.patch("/usuarios/:id/status", async (req, res) => {
       await query("DELETE FROM sessoes WHERE usuario_id = $1", [targetUserId]);
     }
 
-    // RN09: Trilha de auditoria
     await logAudit({
       usuarioId: req.user.id,
       operacao: "ADMIN_ALTERAR_STATUS_USUARIO",
@@ -140,7 +136,6 @@ router.patch("/usuarios/:id/status", async (req, res) => {
   }
 });
 
-// PATCH /api/admin/personais/:id/validar-cref
 router.patch("/personais/:id/validar-cref", async (req, res) => {
   try {
     const targetUserId = Number(req.params.id);
@@ -199,7 +194,6 @@ router.patch("/personais/:id/validar-cref", async (req, res) => {
         .json({ error: "Perfil de personal não encontrado." });
     }
 
-    // Se validado, ativa somente quando a conta não estiver Bloqueada pelo admin
     if (status_cref === "Validado") {
       await query(
         `UPDATE usuarios
@@ -218,7 +212,6 @@ router.patch("/personais/:id/validar-cref", async (req, res) => {
       await query("DELETE FROM sessoes WHERE usuario_id = $1", [targetUserId]);
     }
 
-    // RN09: Trilha de auditoria
     await logAudit({
       usuarioId: req.user.id,
       operacao: "ADMIN_VALIDAR_CREF",
@@ -252,7 +245,6 @@ router.patch("/personais/:id/validar-cref", async (req, res) => {
   }
 });
 
-// GET /api/admin/estatisticas
 router.get("/estatisticas", async (req, res) => {
   try {
     const [
@@ -306,7 +298,6 @@ router.get("/estatisticas", async (req, res) => {
   }
 });
 
-// GET /api/admin/auditoria (RN09)
 router.get("/auditoria", async (req, res) => {
   try {
     const { operacao, usuario_id, limite = 100 } = req.query;
@@ -346,7 +337,6 @@ router.get("/auditoria", async (req, res) => {
   }
 });
 
-// GET /api/admin/treinos-modelo (RF08, RF09)
 router.get("/treinos-modelo", async (_req, res) => {
   try {
     const result = await query(
@@ -372,7 +362,6 @@ router.get("/treinos-modelo", async (_req, res) => {
   }
 });
 
-// POST /api/admin/treinos-modelo (RF08, RF09)
 router.post("/treinos-modelo", async (req, res) => {
   try {
     const adminId = req.user.id;
@@ -473,7 +462,6 @@ router.post("/treinos-modelo", async (req, res) => {
   }
 });
 
-// DELETE /api/admin/treinos-modelo/:id
 router.delete("/treinos-modelo/:id", async (req, res) => {
   try {
     const treinoId = Number(req.params.id);

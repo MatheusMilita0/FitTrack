@@ -24,7 +24,6 @@ const router = Router();
 router.use(requireAuth);
 router.use(requireRole("student"));
 
-// GET /api/aluno/dashboard
 router.get("/dashboard", async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -34,14 +33,12 @@ router.get("/dashboard", async (req, res) => {
     const dia = String(hoje.getDate()).padStart(2, "0");
     const hojeStr = `${ano}-${mes}-${dia}`;
 
-    // 1. Perfil do aluno com metas
     const perfilRes = await query(
       "SELECT * FROM perfis_alunos WHERE usuario_id = $1",
       [alunoId]
     );
     const perfil = profileView(perfilRes.rows[0] || {});
 
-    // 2. Registro de nutrição de hoje
     const nutricaoRes = await query(
       "SELECT * FROM registros_nutricao WHERE aluno_id = $1 AND data = $2",
       [alunoId, hojeStr]
@@ -55,7 +52,6 @@ router.get("/dashboard", async (req, res) => {
       refeicoes: [],
     };
 
-    // 3. Treino atribuído ativo
     const diasSiglas = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"];
     const diaHoje = diasSiglas[hoje.getDay()];
 
@@ -71,7 +67,6 @@ router.get("/dashboard", async (req, res) => {
 
     let treinoDoDia = null;
     if (treinoRes.rows.length > 0) {
-      // Localiza atribuição que corresponda estritamente ao dia de hoje
       const match = treinoRes.rows.find(t => {
         let dias = t.dias_semana;
         if (typeof dias === "string") {
@@ -91,7 +86,6 @@ router.get("/dashboard", async (req, res) => {
 
       if (match) {
         treinoDoDia = match;
-        // Busca exercícios do treino
         const exerciciosRes = await query(
           `SELECT id, ordem, exercise_id, nome, grupo_muscular, series_padrao,
                   reps_padrao, descanso_padrao, carga_padrao, gif_url, notas
@@ -106,7 +100,6 @@ router.get("/dashboard", async (req, res) => {
       }
     }
 
-    // 4. Personal trainer vinculado ativo
     const personalRes = await query(
       `SELECT u.id, u.nome, u.email, p.cref, p.area_formacao, p.atuacao_principal, v.status AS vinculo_status
        FROM vinculos_aluno_personal v
@@ -118,7 +111,6 @@ router.get("/dashboard", async (req, res) => {
     );
     const personalVinculado = personalRes.rows[0] || null;
 
-    // 5. Total de treinos realizados (frequência)
     const frequenciaRes = await query(
       `SELECT COUNT(*) AS total_concluidos,
               COALESCE(SUM(CASE WHEN concluido_em >= NOW() - INTERVAL '7 days' THEN 1 ELSE 0 END), 0) AS concluidos_semana
@@ -148,7 +140,6 @@ router.get("/dashboard", async (req, res) => {
   }
 });
 
-// POST /api/aluno/hidratacao
 router.post("/hidratacao", async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -201,7 +192,6 @@ router.post("/hidratacao", async (req, res) => {
   }
 });
 
-// POST /api/aluno/refeicoes
 router.post("/refeicoes", async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -310,12 +300,10 @@ router.post("/refeicoes", async (req, res) => {
   }
 });
 
-// GET /api/aluno/treinos
 router.get("/treinos", async (req, res) => {
   try {
     const alunoId = req.user.id;
 
-    // Treinos atribuídos diretamente ao aluno
     const atribuidosRes = await query(
       `SELECT t.id, t.titulo, t.descricao, t.nivel, t.tempo_estimado_min, t.cor_tema,
               a.id AS atribuicao_id, a.dias_semana, a.ativo, a.atribuido_em,
@@ -328,7 +316,6 @@ router.get("/treinos", async (req, res) => {
       [alunoId]
     );
 
-    // Modelos gerais da biblioteca
     const modelosRes = await query(
       `SELECT id, titulo, descricao, nivel, tempo_estimado_min, cor_tema, e_modelo, criado_em
        FROM treinos
@@ -336,7 +323,6 @@ router.get("/treinos", async (req, res) => {
        ORDER BY titulo ASC`
     );
 
-    // Para cada treino atribuído, carrega exercícios
     for (const treino of atribuidosRes.rows) {
       const exRes = await query(
         `SELECT id, ordem, exercise_id, nome, grupo_muscular, series_padrao, reps_padrao, descanso_padrao, carga_padrao, gif_url, notas
@@ -348,7 +334,6 @@ router.get("/treinos", async (req, res) => {
       treino.exercicios = await enrichWorkoutExercises(exRes.rows);
     }
 
-    // Para cada modelo da biblioteca, carrega exercícios com o mesmo contrato
     for (const modelo of modelosRes.rows) {
       const exRes = await query(
         `SELECT id, ordem, exercise_id, nome, grupo_muscular, series_padrao, reps_padrao, descanso_padrao, carga_padrao, gif_url, notas
@@ -370,7 +355,6 @@ router.get("/treinos", async (req, res) => {
   }
 });
 
-// POST /api/aluno/treinos/execucao
 router.post("/treinos/execucao", async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -385,7 +369,6 @@ router.post("/treinos/execucao", async (req, res) => {
       return res.status(400).json({ error: "treino_id inválido." });
     }
 
-    // Permite apenas treino da biblioteca (e_modelo = TRUE) ou atribuído ativamente ao aluno
     const treinoRes = await query(
       `SELECT t.id, t.e_modelo, a.id AS atribuicao_id
        FROM treinos t
@@ -463,7 +446,6 @@ router.get("/historico", async (req, res) => {
   }
 });
 
-// GET /api/aluno/personais
 router.get("/personais", async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -486,7 +468,6 @@ router.get("/personais", async (req, res) => {
   }
 });
 
-// POST /api/aluno/vincular-personal (RN18)
 router.post("/vincular-personal", async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -496,7 +477,6 @@ router.post("/vincular-personal", async (req, res) => {
       return res.status(400).json({ error: "personal_id é obrigatório." });
     }
 
-    // Verifica se personal existe e é do tipo personal
     const personalCheck = await query(
       "SELECT id FROM usuarios WHERE id = $1 AND tipo = 'personal'",
       [Number(personal_id)]

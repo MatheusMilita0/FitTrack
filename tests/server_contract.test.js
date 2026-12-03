@@ -36,10 +36,8 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
     };
   }
 
-  // CASO 1: Modelos de biblioteca com exercícios completos e isolamento entre usuários
   describe("Caso 1: GET /api/aluno/treinos com exercícios em modelos e isolamento", () => {
     it("deve retornar exercícios completos tanto em atribuídos quanto em modelos_biblioteca e isolar fichas privadas", async () => {
-      // 1. Cadastra Aluno 1 e Aluno 2
       const aluno1 = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
         nome: "Aluno Contrato Um",
         cpf: "123.001.001-77",
@@ -56,7 +54,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
         tipo: "student",
       });
 
-      // 2. Cria um modelo público de biblioteca com exercícios
       const modeloDb = await pool.query(
         `INSERT INTO treinos (criador_id, titulo, descricao, nivel, tempo_estimado_min, cor_tema, e_modelo)
          VALUES ($1, 'Modelo Biblioteca Push', 'Treino modelo de empurrar', 'Intermediário', 45, 'blue', TRUE)
@@ -72,7 +69,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
         [modeloId]
       );
 
-      // 3. Cria um treino privado atribuído exclusivamente ao Aluno 1
       const privadoDb = await pool.query(
         `INSERT INTO treinos (criador_id, titulo, descricao, nivel, tempo_estimado_min, cor_tema, e_modelo)
          VALUES ($1, 'Treino Privado Aluno 1', 'Ficha exclusiva', 'Avançado', 50, 'coral', FALSE)
@@ -93,7 +89,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
         [privadoId, aluno1.user.id, ["SEG", "QUA"]]
       );
 
-      // 4. Aluno 1 consulta /api/aluno/treinos
       const res1 = await request(app)
         .get("/api/aluno/treinos")
         .set("Cookie", aluno1.cookie);
@@ -114,7 +109,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
       expect(res1.body.atribuidos[0].exercicios.length).toBe(1);
       expect(res1.body.atribuidos[0].exercicios[0].nome).toBe("Crucifixo Inclinado");
 
-      // 5. Aluno 2 consulta /api/aluno/treinos: deve ver exercícios do modelo, mas NÃO a ficha privada do Aluno 1
       const res2 = await request(app)
         .get("/api/aluno/treinos")
         .set("Cookie", aluno2.cookie);
@@ -125,7 +119,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
       expect(mod2.exercicios.length).toBe(2);
       expect(res2.body.atribuidos.length).toBe(0);
 
-      // 6. Teste funcional: Aluno 2 executa o modelo de biblioteca (inicia e salva sessão com exercícios)
       const execModeloRes = await request(app)
         .post("/api/aluno/treinos/execucao")
         .set("Cookie", aluno2.cookie)
@@ -139,7 +132,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
       expect(execModeloRes.status).toBe(201);
       expect(execModeloRes.body.execucao.treino_id).toBe(modeloId);
 
-      // 7. Isolamento de execução: Aluno 2 tenta executar a ficha privada do Aluno 1 -> 403 Forbidden
       const execPrivadoRes = await request(app)
         .post("/api/aluno/treinos/execucao")
         .set("Cookie", aluno2.cookie)
@@ -153,7 +145,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
     });
   });
 
-  // CASO 2: GET /api/aluno/dashboard respeita estritamente o dia atual
   describe("Caso 2: GET /api/aluno/dashboard não apresenta treino fora do dia", () => {
     it("deve retornar treino_do_dia como null quando nenhuma atribuição corresponder ao dia atual", async () => {
       const aluno = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
@@ -164,7 +155,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
         tipo: "student",
       });
 
-      // Descobre o dia de hoje e escolhe um dia diferente
       const diasSiglas = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SAB"];
       const diaHojeIndex = new Date().getDay();
       const outroDiaIndex = (diaHojeIndex + 3) % 7;
@@ -236,9 +226,7 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
     });
   });
 
-  // Contratos do catálogo local cobertos em catalog.test.js; proxy externo removido.
 
-  // CASO 4: GET /api/health com status 503 quando BD ausente/desconectado e 200 após SELECT 1
   describe("Caso 4: GET /api/health com SELECT 1 e sem efeitos de escrita", () => {
     it("deve retornar 503 degraded sem vazar credenciais quando o pool de banco não estiver configurado", async () => {
       setPool(null);
@@ -281,7 +269,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
     });
   });
 
-  // CASO 5: client/index.html sem script de analytics não configurado
   describe("Caso 5: client/index.html limpo", () => {
     it("não deve conter %VITE_ANALYTICS_ENDPOINT% e deve preservar carregamento Vite", () => {
       const htmlPath = path.resolve(rootDir, "client", "index.html");
@@ -292,7 +279,6 @@ describe("Contratos e Regras do Servidor FitTrack (server_contract.test.js)", ()
     });
   });
 
-  // CASO 6: README.md e .env.example sem SESSION_SECRET e com instruções precisas de inicialização
   describe("Caso 6: README.md e .env.example coerentes e sem variáveis inúteis", () => {
     it(".env.example não deve conter SESSION_SECRET e deve apontar PORT=5000", () => {
       const envPath = path.resolve(rootDir, ".env.example");

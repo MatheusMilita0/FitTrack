@@ -14,7 +14,6 @@ export async function startServer() {
   const app = createApp();
   const server = createServer(app);
 
-  // Caminho dos assets compilados pelo Vite
   const staticPath = fs.existsSync(path.resolve(__dirname, "public"))
     ? path.resolve(__dirname, "public")
     : path.resolve(__dirname, "..", "dist", "public");
@@ -22,7 +21,6 @@ export async function startServer() {
   if (fs.existsSync(staticPath)) {
     app.use(express.static(staticPath));
     app.get("*", (req, res, next) => {
-      // Ignora rotas de API no fallback do SPA
       if (req.path.startsWith("/api")) {
         return res
           .status(404)
@@ -54,7 +52,6 @@ export async function startServer() {
   });
 }
 
-// Inicia automaticamente quando executado como script principal
 const isDirectRun =
   process.argv[1] &&
   (process.argv[1].endsWith("index.js") || process.argv[1].includes("server"));

@@ -14,7 +14,6 @@ import { logAudit } from "../services/auditService.js";
 
 const router = Router();
 
-// PATCH /api/usuarios/preferencias
 router.patch("/preferencias", requireAuth, async (req, res) => {
   try {
     const { tema, notificacoes } = req.body;
@@ -49,7 +48,6 @@ router.patch("/preferencias", requireAuth, async (req, res) => {
     const sql = `UPDATE usuarios SET ${updates.join(", ")} WHERE id = $${counter} RETURNING id, nome, email, tipo, tema, notificacoes`;
     const result = await query(sql, values);
 
-    // RN09: Trilha de auditoria
     await logAudit({
       usuarioId: req.user.id,
       operacao: "ATUALIZACAO_PREFERENCIAS",
@@ -69,7 +67,6 @@ router.patch("/preferencias", requireAuth, async (req, res) => {
   }
 });
 
-// PATCH /api/usuarios/perfil
 router.patch("/perfil", requireAuth, async (req, res) => {
   try {
     const userId = req.user.id;
@@ -113,7 +110,6 @@ router.patch("/perfil", requireAuth, async (req, res) => {
         objetivo,
       } = req.body;
 
-      // RN17: Validação de Peso (20 a 400 kg)
       if (
         peso_kg !== undefined &&
         peso_kg !== null &&
@@ -125,7 +121,6 @@ router.patch("/perfil", requireAuth, async (req, res) => {
         });
       }
 
-      // RN17: Validação e normalização de Altura (100 a 250 cm / 1.0 a 2.5 m)
       let normalizedHeight = undefined;
       if (altura_cm !== undefined && altura_cm !== null) {
         const heightCheck = normalizeAndValidateHeight(altura_cm);
@@ -138,7 +133,6 @@ router.patch("/perfil", requireAuth, async (req, res) => {
         normalizedHeight = heightCheck.heightCm;
       }
 
-      // Consulta perfil atual para combinar dados para o cálculo metabólico RN06
       const currentProfileRes = await query(
         `SELECT data_nascimento, sexo_metabolico, fator_atividade, peso_kg, altura_cm, idade, objetivo, meta_calorias_kcal, meta_proteinas_g, meta_carboidratos_g, meta_gorduras_g, meta_agua_ml
          FROM perfis_alunos WHERE usuario_id = $1`,
@@ -189,7 +183,7 @@ router.patch("/perfil", requireAuth, async (req, res) => {
           : curr.meta_gorduras_g;
       let finalAgua = meta_agua_ml !== undefined ? Number(meta_agua_ml) : null;
 
-      // RN06: Se biometria ou objetivo foi alterado e calorias não foram explicitadas, recalcula automaticamente
+      // Se biometria ou objetivo foi alterado e calorias não foram explicitadas, recalcula automaticamente
       if (
         peso_kg !== undefined ||
         altura_cm !== undefined ||
@@ -271,7 +265,6 @@ router.patch("/perfil", requireAuth, async (req, res) => {
           result.rows[0].objetivo,
         ]
       );
-      // RN09: Trilha de auditoria
       await logAudit({
         usuarioId: userId,
         operacao: "ATUALIZACAO_PERFIL_ALUNO",
@@ -307,7 +300,6 @@ router.patch("/perfil", requireAuth, async (req, res) => {
         ]
       );
 
-      // RN09: Trilha de auditoria
       await logAudit({
         usuarioId: userId,
         operacao: "ATUALIZACAO_PERFIL_PERSONAL",

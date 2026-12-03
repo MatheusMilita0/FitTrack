@@ -27,7 +27,7 @@ export async function runBootstrap(options = {}) {
 
   const args = customArgs !== undefined ? customArgs : parseArgs();
 
-  // Bloqueio estrito de segurança: proibido fornecer senha via linha de comando
+  // Proibido fornecer senha via argumento de CLI
   if (args.password !== undefined || args.senha !== undefined) {
     const errorMsg =
       "ERRO DE SEGURANÇA: Não é permitido fornecer a senha do administrador via linha de comando (argumentos de processo ficam visíveis no sistema operacional). Configure ADMIN_PASSWORD no ambiente ou em arquivo .env seguro.";
@@ -44,7 +44,6 @@ export async function runBootstrap(options = {}) {
   const cpf = (env.ADMIN_CPF || args.cpf || "").trim();
   const nome = (env.ADMIN_NAME || args.name || "Administrador FitTrack").trim();
 
-  // Validação estrita das variáveis obrigatórias ANTES de qualquer conexão ao banco
   const missing = [];
   if (!connectionString && !customPool) {
     missing.push("DATABASE_URL");
@@ -110,7 +109,6 @@ export async function runBootstrap(options = {}) {
   }
 
   try {
-    // 1. Verificar se já existe um usuário com o e-mail informado
     const existingResult = await pool.query(
       "SELECT id, nome, email, tipo, status FROM usuarios WHERE email = $1",
       [email]
@@ -124,8 +122,7 @@ export async function runBootstrap(options = {}) {
     if (existingResult.rows.length > 0) {
       const existingUser = existingResult.rows[0];
 
-      // Proteção de isolamento e privilégios:
-      // Se já existe e seu papel NÃO é admin, recusa imediatamente sem promover nem alterar!
+      // Não promove usuário existente que não seja admin
       if (existingUser.tipo !== "admin") {
         const errorMsg = `ERRO: Já existe um usuário cadastrado com o e-mail '${email}' com o papel '${existingUser.tipo}'. Operação abortada para evitar promoção indevida de conta não-administradora.`;
         console.error(errorMsg);
@@ -135,7 +132,6 @@ export async function runBootstrap(options = {}) {
         process.exit(1);
       }
 
-      // Se já é administrador, atualiza de forma segura e idempotente sem alterar papel
       const updateResult = await pool.query(
         `UPDATE usuarios
          SET nome = $1,
@@ -153,7 +149,6 @@ export async function runBootstrap(options = {}) {
         "SUCESSO: Conta de administrador existente atualizada com êxito!"
       );
     } else {
-      // Inserção de novo administrador
       const insertResult = await pool.query(
         `INSERT INTO usuarios (nome, cpf, email, senha_hash, tipo, status)
          VALUES ($1, $2, $3, $4, 'admin', 'Ativo')
@@ -165,7 +160,6 @@ export async function runBootstrap(options = {}) {
       console.log("SUCESSO: Conta de administrador criada com êxito!");
     }
 
-    // Registro seguro nos logs (sem segredos)
     console.log(
       `ID: ${admin.id} | Nome: ${admin.nome} | E-mail: ${admin.email} | Papel: ${admin.tipo} | Status: ${admin.status}`
     );
@@ -186,7 +180,6 @@ export async function runBootstrap(options = {}) {
 export const bootstrapAdmin = runBootstrap;
 export default runBootstrap;
 
-// Execução direta via CLI (ex.: npm run bootstrap:admin ou node server/scripts/bootstrap-admin.js)
 const isDirectExecution =
   process.argv[1] &&
   path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

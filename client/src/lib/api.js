@@ -1,12 +1,5 @@
 "use strict";
 
-/**
- * Cliente HTTP para a API REST do FitTrack.
- * Regras inegociáveis:
- * - Sessão exclusivamente via cookie HttpOnly (credentials: 'same-origin')
- * - Sem persistência de senhas em localStorage, sessionStorage ou bundle
- * - Exibição fiel dos erros retornados pelo servidor PostgreSQL
- */
 
 async function apiRequest(path, options = {}) {
   const { body, headers = {}, ...customOptions } = options;
@@ -126,7 +119,6 @@ export const api = {
     ),
   encerrarVinculo: () => apiRequest("/api/aluno/vinculo", { method: "DELETE" }),
 
-  // 1. Autenticação e Sessões (/api/auth)
   getMe: () => apiRequest("/api/auth/me", { method: "GET" }),
 
   login: ({ identifier, senha }) =>
@@ -152,7 +144,6 @@ export const api = {
       body: { email },
     }),
 
-  // 2. Preferências e Perfil (/api/usuarios)
   atualizarPreferencias: ({ tema, notificacoes }) =>
     apiRequest("/api/usuarios/preferencias", {
       method: "PATCH",
@@ -165,7 +156,6 @@ export const api = {
       body: payload,
     }),
 
-  // 3. Módulo do Aluno (/api/aluno)
   getAlunoDashboard: () =>
     apiRequest("/api/aluno/dashboard", { method: "GET" }),
 
@@ -201,7 +191,6 @@ export const api = {
       body: { personal_id },
     }),
 
-  // 4. Módulo do Personal Trainer (/api/personal)
   getPersonalDashboard: () =>
     apiRequest("/api/personal/dashboard", { method: "GET" }),
 
@@ -239,7 +228,6 @@ export const api = {
   getPersonalFeedbacks: () =>
     apiRequest("/api/personal/feedbacks", { method: "GET" }),
 
-  // 5. Chat entre Pares (/api/chat)
   getConversas: () => apiRequest("/api/chat/conversas", { method: "GET" }),
 
   getMensagens: comUsuarioId =>
@@ -258,7 +246,6 @@ export const api = {
       body: { destinatario_id, texto, tipo, video_url },
     }),
 
-  // 6. Painel Administrativo (/api/admin)
   getAdminEstatisticas: () =>
     apiRequest("/api/admin/estatisticas", { method: "GET" }),
 
@@ -283,7 +270,6 @@ export const api = {
       body: { status_cref, ...options },
     }),
 
-  // 7. Catálogo de Exercícios (/api/exercicios)
   getCatalogoExercicios: ({
     grupo,
     busca,
@@ -308,7 +294,6 @@ export const api = {
     return apiRequest(`/api/exercicios/catalogo${qs}`, { method: "GET" });
   },
 
-  // 8. Feedbacks e Vídeos (/api/feedbacks)
   enviarFeedbackVideo: () =>
     apiRequest("/api/feedbacks/video", {
       method: "POST",

@@ -42,7 +42,6 @@ describe("Esquema PostgreSQL (schema.sql)", () => {
        VALUES ('User A', '111.111.111-11', 'a@email.com', 'hash1', 'student')`
     );
 
-    // Tentativa de duplicar e-mail deve falhar
     await expect(
       pool.query(
         `INSERT INTO usuarios (nome, cpf, email, senha_hash, tipo)
@@ -50,7 +49,6 @@ describe("Esquema PostgreSQL (schema.sql)", () => {
       )
     ).rejects.toThrow();
 
-    // Tentativa de duplicar CPF deve falhar
     await expect(
       pool.query(
         `INSERT INTO usuarios (nome, cpf, email, senha_hash, tipo)
@@ -88,10 +86,8 @@ describe("Esquema PostgreSQL (schema.sql)", () => {
       [userId]
     );
 
-    // Remove usuário
     await pool.query("DELETE FROM usuarios WHERE id = $1", [userId]);
 
-    // Verifica se perfil e sessão sumiram
     const perfilCheck = await pool.query(
       "SELECT * FROM perfis_alunos WHERE usuario_id = $1",
       [userId]

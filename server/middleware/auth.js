@@ -39,7 +39,6 @@ export async function authenticate(req, res, next) {
     const expiraEm = new Date(session.expira_em);
 
     if (expiraEm <= now) {
-      // Sessão expirada: remove do banco
       await query("DELETE FROM sessoes WHERE token = $1", [token]).catch(
         () => {}
       );

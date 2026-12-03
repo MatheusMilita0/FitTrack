@@ -21,13 +21,10 @@ describe("Serviço de Cálculo Metabólico e Macronutrientes (RN06, RF06)", () =
     expect(res.meta_calorias_kcal).toBeGreaterThanOrEqual(2950);
     expect(res.meta_calorias_kcal).toBeLessThanOrEqual(3000);
 
-    // Proteína: 80 * 2.0 = 160g
     expect(res.meta_proteinas_g).toBe(160);
 
-    // Água: 80 * 35 = 2800 ml
     expect(res.meta_agua_ml).toBe(2800);
 
-    // Disclaimer deve estar presente
     expect(res.disclaimer).toBe(DISCLAIMER_MEDICO);
   });
 

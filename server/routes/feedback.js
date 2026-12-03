@@ -8,8 +8,6 @@ import { logAudit } from "../services/auditService.js";
 
 const router = Router();
 
-// POST /api/feedbacks (RF04, RF07)
-// Envio de feedback técnico em vídeo/link de execução pelo aluno
 router.post("/", requireAuth, requireRole("student"), async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -27,7 +25,6 @@ router.post("/", requireAuth, requireRole("student"), async (req, res) => {
     try {
       parsedUrl = new URL(cleanUrl);
     } catch {
-      /* Validated below. */
     }
     if (
       !parsedUrl ||
@@ -43,7 +40,6 @@ router.post("/", requireAuth, requireRole("student"), async (req, res) => {
       });
     }
 
-    // Verifica se aluno possui personal com vínculo ativo
     const vinculoRes = await query(
       `SELECT personal_id FROM vinculos_aluno_personal
        WHERE aluno_id = $1 AND status = 'active'
@@ -123,8 +119,6 @@ router.post("/", requireAuth, requireRole("student"), async (req, res) => {
   }
 });
 
-// GET /api/feedbacks
-// Listagem dos feedbacks enviados pelo aluno logado
 router.get("/", requireAuth, requireRole("student"), async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -147,8 +141,6 @@ router.get("/", requireAuth, requireRole("student"), async (req, res) => {
   }
 });
 
-// DELETE /api/feedbacks/:id (RN14)
-// O aluno não pode excluir um feedback após este ter sido visualizado pelo personal trainer
 router.delete("/:id", requireAuth, requireRole("student"), async (req, res) => {
   try {
     const alunoId = req.user.id;
@@ -165,7 +157,6 @@ router.delete("/:id", requireAuth, requireRole("student"), async (req, res) => {
       });
     }
 
-    // RN14: Bloqueia exclusão se já visualizado pelo personal
     if (feedbackCheck.rows[0].visualizado_pelo_personal) {
       return res.status(403).json({
         error:
@@ -196,8 +187,6 @@ router.delete("/:id", requireAuth, requireRole("student"), async (req, res) => {
   }
 });
 
-// POST /api/feedbacks/video
-// Regra do baseline: retornar 501 Not Implemented explícito para upload binário sem cloud storage integrado
 router.post("/video", requireAuth, requireRole("student"), async (req, res) => {
   try {
     return res.json(

@@ -81,10 +81,9 @@ function App() {
   const [toast, setToast] = useState(null);
   const [activeWorkout, setActiveWorkout] = useState(null);
 
-  // 1. Recuperar sessão real do backend via GET /api/auth/me
   const fetchSession = async () => {
     try {
-      // Endpoint contratual: /api/auth/me
+      // Recupera sessão via /api/auth/me
       const data = await api.getMe();
       if (data && data.user) {
         setUser(data.user);
@@ -110,14 +109,12 @@ function App() {
     fetchSession();
   }, []);
 
-  // 2. Ouvinte de popstate para histórico do navegador
   useEffect(() => {
     const onPopState = () => setRoute(pathToRoute(window.location.pathname));
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // 3. Controle de Toasts temporários
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(null), 3500);
@@ -246,8 +243,6 @@ function App() {
     }
   }, [authLoading, user, route, safeRoute]);
 
-  // 4. Guards de Rota e Autorização
-  // Enquanto verifica a sessão em /api/auth/me, renderiza tela de splash neutra sem expor dados privados
   if (authLoading) {
     return (
       <div className={`fittrack-root ${theme}`}>
@@ -275,7 +270,6 @@ function App() {
     );
   }
 
-  // Se deslogado tentando acessar rota protegida, redireciona para login
   if (!user && !publicRoutes.includes(route)) {
     return (
       <div className={`fittrack-root ${theme}`}>
@@ -289,13 +283,11 @@ function App() {
     );
   }
 
-  // Se logado e personal pendente, força tela de análise CREF
   const isPersonalPendente = personalPending;
 
   let content;
 
   if (!user) {
-    // Visitantes
     switch (route) {
       case "signup":
         content = (
@@ -314,7 +306,6 @@ function App() {
         content = <LoginScreen onAuthSuccess={handleAuthSuccess} go={go} />;
     }
   } else if (isPersonalPendente) {
-    // Personal aguardando validação
     content = (
       <PersonalPendingScreen
         user={user}
@@ -324,7 +315,6 @@ function App() {
       />
     );
   } else {
-    // Usuários com sessão ativa
     switch (safeRoute) {
       case "student-dashboard":
         content = (

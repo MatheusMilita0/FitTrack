@@ -13,7 +13,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
     pool = env.pool;
     memDb = env.memDb;
 
-    // Emulação de controle transacional no pg-mem via snapshots
     let txBackup = null;
     memDb.public.interceptQueries((sql) => {
       if (/^\s*begin/i.test(sql)) {
@@ -34,7 +33,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       return null;
     });
 
-    // Registra suporte a jsonb_build_array e operador || no catálogo
     const cat = memDb.getSchema("pg_catalog");
     const jsonbType = cat.getType("jsonb");
     try {
@@ -45,7 +43,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         implementation: (x) => (Array.isArray(x) ? x : [x]),
       });
     } catch {
-      // Ignora se já registrado
     }
 
     try {
@@ -73,7 +70,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         },
       });
     } catch {
-      // Ignora se já registrado
     }
   });
 
@@ -110,7 +106,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
 
   describe("1. POST /api/auth/register - Transação atômica e rollback", () => {
     it("deve realizar rollback e não deixar conta órfã quando a inserção do perfil falha (CREF duplicado)", async () => {
-      // 1. Cadastra o primeiro personal com sucesso
       const p1 = await cadastrarPersonal({
         nome: "Personal Original",
         cpf: "111.111.112-00",
@@ -119,7 +114,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       });
       expect(p1.res.status).toBe(201);
 
-      // 2. Tenta cadastrar segundo personal com o mesmo CREF
       const p2Res = await request(app).post("/api/auth/register").send({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
         nome: "Personal Duplicado",
         cpf: "222.222.223-03",
@@ -131,21 +125,17 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         atuacao_principal: "Treinamento Funcional",
       });
 
-      // Deve retornar conflito 409
       expect(p2Res.status).toBe(409);
       expect(p2Res.body.error).toMatch(/cref|conta/i);
 
-      // Não deve ter emitido cookie de sessão
       const cookies = p2Res.headers["set-cookie"];
       expect(cookies).toBeUndefined();
 
-      // PROVA ATÔMICA DE ROLLBACK: O usuário p2 NÃO deve constar na tabela usuarios
       const userCheck = await pool.query(
         "SELECT id, nome, email FROM usuarios WHERE email = 'p2.duplicado@teste.com'"
       );
       expect(userCheck.rows.length).toBe(0);
 
-      // Não deve haver sessões registradas para o usuário órfão
       const sessionCheck = await pool.query("SELECT * FROM sessoes WHERE usuario_id NOT IN (SELECT id FROM usuarios)");
       expect(sessionCheck.rows.length).toBe(0);
     });
@@ -158,7 +148,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         cref: "620102-G/SP",
       });
 
-      // Conflito por email
       const resEmail = await request(app).post("/api/auth/register").send({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
         nome: "Outro Nome",
         cpf: "444.444.445-25",
@@ -170,7 +159,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       expect(resEmail.body.error).toBeDefined();
       expect(resEmail.body.senha).toBeUndefined();
 
-      // Conflito por CPF
       const resCpf = await request(app).post("/api/auth/register").send({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
         nome: "Outro Nome",
         cpf: "333.333.334-14",
@@ -181,7 +169,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       expect(resCpf.status).toBe(409);
       expect(resCpf.body.error).toBeDefined();
 
-      // Conflito por CREF
       const resCref = await request(app).post("/api/auth/register").send({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
         nome: "Personal Outro",
         cpf: "555.555.556-36",
@@ -206,7 +193,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         cref: "620103-G/SP",
       });
 
-      // Aprova CREF e ativa usuário para permitir criação de treinos
       await pool.query(
         "UPDATE usuarios SET status = 'Ativo' WHERE email = 'personal.ficha@teste.com'"
       );
@@ -214,7 +200,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         "UPDATE perfis_personais SET status_cref = 'Validado' WHERE cref = '620103-G/SP'"
       );
 
-      // Título vazio deve retornar 400
       const resSemTitulo = await request(app)
         .post("/api/personal/treinos")
         .set("Cookie", personal.cookie)
@@ -224,7 +209,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         });
       expect(resSemTitulo.status).toBe(400);
 
-      // exercicios não-array deve retornar 400
       const resExInvalido = await request(app)
         .post("/api/personal/treinos")
         .set("Cookie", personal.cookie)
@@ -243,7 +227,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         cref: "620104-G/SP",
       });
 
-      // Aprova CREF e ativa usuário
       await pool.query(
         "UPDATE usuarios SET status = 'Ativo' WHERE email = 'personal.atomic@teste.com'"
       );
@@ -251,7 +234,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         "UPDATE perfis_personais SET status_cref = 'Validado' WHERE cref = '620104-G/SP'"
       );
 
-      // Envia treino com 2 exercícios: o primeiro válido e o segundo inválido no banco (> 150 chars)
       const resFalha = await request(app)
         .post("/api/personal/treinos")
         .set("Cookie", personal.cookie)
@@ -263,7 +245,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
               grupo_muscular: "Peito",
             },
             {
-              // Excede VARCHAR(150) da coluna nome no banco de dados
               nome: "X".repeat(200),
               grupo_muscular: "Peito",
             },
@@ -272,13 +253,11 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
 
       expect(resFalha.status).toBe(400);
 
-      // PROVA ATÔMICA: nenhum treino com este título deve existir
       const treinosCheck = await pool.query(
         "SELECT * FROM treinos WHERE titulo = 'Treino Falha Segundo Exercicio'"
       );
       expect(treinosCheck.rows.length).toBe(0);
 
-      // PROVA ATÔMICA: nenhum exercício do primeiro item deve ter sido persistido
       const itensCheck = await pool.query(
         "SELECT * FROM treino_exercicios WHERE nome = 'Supino Reto Valido'"
       );
@@ -308,7 +287,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       expect(res2.status).toBe(200);
       expect(Number(res2.body.nutricao.agua_ml)).toBe(800);
 
-      // Confirma no banco que existe exatamente 1 registro para hoje com agua_ml somado
       const dbCheck = await pool.query(
         "SELECT * FROM registros_nutricao WHERE aluno_id = (SELECT id FROM usuarios WHERE email = 'aluno.hidro@teste.com')"
       );
@@ -323,7 +301,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         email: "aluno.refeicao@teste.com",
       });
 
-      // Refeição 1
       const resMeal1 = await request(app)
         .post("/api/aluno/refeicoes")
         .set("Cookie", aluno.cookie)
@@ -340,7 +317,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       expect(Number(resMeal1.body.nutricao.calorias_consumidas)).toBe(350);
       expect(Number(resMeal1.body.nutricao.proteinas_g)).toBe(25);
 
-      // Refeição 2 na mesma data
       const resMeal2 = await request(app)
         .post("/api/aluno/refeicoes")
         .set("Cookie", aluno.cookie)
@@ -359,7 +335,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
       expect(Number(resMeal2.body.nutricao.carboidratos_g)).toBe(100);
       expect(Number(resMeal2.body.nutricao.gorduras_g)).toBe(27);
 
-      // Confirma no banco 1 único registro com 2 refeições
       const dbCheck = await pool.query(
         "SELECT * FROM registros_nutricao WHERE aluno_id = (SELECT id FROM usuarios WHERE email = 'aluno.refeicao@teste.com')"
       );
@@ -374,7 +349,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         email: "aluno.invalido@teste.com",
       });
 
-      // kcal negativo
       const resNegKcal = await request(app)
         .post("/api/aluno/refeicoes")
         .set("Cookie", aluno.cookie)
@@ -384,7 +358,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         });
       expect(resNegKcal.status).toBe(400);
 
-      // proteinas negativas
       const resNegProt = await request(app)
         .post("/api/aluno/refeicoes")
         .set("Cookie", aluno.cookie)
@@ -395,7 +368,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         });
       expect(resNegProt.status).toBe(400);
 
-      // sem título
       const resSemTitulo = await request(app)
         .post("/api/aluno/refeicoes")
         .set("Cookie", aluno.cookie)
@@ -405,7 +377,6 @@ describe("Atomicidade e Transações em Operações Concorrentes e Parciais", ()
         });
       expect(resSemTitulo.status).toBe(400);
 
-      // Confirma que NENHUM write foi realizado na tabela registros_nutricao
       const dbCheck = await pool.query(
         "SELECT * FROM registros_nutricao WHERE aluno_id = (SELECT id FROM usuarios WHERE email = 'aluno.invalido@teste.com')"
       );

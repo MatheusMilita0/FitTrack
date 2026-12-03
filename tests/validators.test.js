@@ -12,7 +12,6 @@ import {
 describe("Validadores de Regras de Negócio (server/utils/validators.js)", () => {
   describe("RN10 - Validação Algorítmica de CPF", () => {
     it("deve aceitar CPFs válidos formatados e não formatados", () => {
-      // CPFs válidos de teste gerados algoritmicamente
       expect(validateCpf("52998224725")).toBe(true);
       expect(validateCpf("529.982.247-25")).toBe(true);
       expect(validateCpf("11144477735")).toBe(true);

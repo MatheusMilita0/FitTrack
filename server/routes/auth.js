@@ -32,11 +32,10 @@ function setSessionCookie(req, res, token) {
     secure: isHttps,
     sameSite: "lax",
     path: "/",
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 dias
+    maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
 
-// POST /api/auth/register
 router.post("/register", async (req, res) => {
   try {
     const {
@@ -85,7 +84,6 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    // RN02: Senha com mínimo de 6 caracteres, maiúscula e minúscula
     if (!validatePassword(senha)) {
       return res.status(400).json({
         error:
@@ -93,7 +91,6 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    // RN11: Nome válido
     const isValidName = validateName(nome);
 
     if (!isValidName) {
@@ -103,7 +100,6 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    // RN12: E-mail em formato válido
     const cleanEmail = String(email).trim().toLowerCase();
     if (!validateEmail(cleanEmail)) {
       return res.status(400).json({
@@ -112,7 +108,6 @@ router.post("/register", async (req, res) => {
       });
     }
 
-    // RN10: CPF com validação algorítmica (Módulo 11)
     const cleanCpf = String(cpf).replace(/\D/g, "");
     const isValidCpf = validateCpf(cleanCpf);
 
@@ -142,7 +137,6 @@ router.post("/register", async (req, res) => {
             "Informe peso, altura, nascimento válido e parâmetro da equação metabólica. Confira também o nível de atividade.",
         });
     }
-    // RN17: Validação de Peso e Altura para Aluno
     let normalizedHeight = null;
     if (tipo === "student") {
       if (
@@ -178,7 +172,6 @@ router.post("/register", async (req, res) => {
 
     const cleanCref = cref ? String(cref).trim().toUpperCase() : null;
 
-    // RN05: Validação do CREF via serviço externo para Personal Trainer
     let statusCrefFinal = "Pendente";
     let statusUsuarioFinal = "Ativo";
 
@@ -188,7 +181,6 @@ router.post("/register", async (req, res) => {
           .status(400)
           .json({ error: "Formato de CREF inválido. Exemplo: 123456-G/SP." });
 
-      // Conforme RF02 e RN05: Personal Trainer é registrado como aguardando homologação
       statusCrefFinal = "Pendente";
       statusUsuarioFinal = "Pendente";
     }
@@ -205,7 +197,6 @@ router.post("/register", async (req, res) => {
     try {
       await client.query("BEGIN");
 
-      // Validação de unicidade de email e CPF
       const existing = await client.query(
         "SELECT id, email, cpf FROM usuarios WHERE LOWER(email) = $1 OR cpf = $2",
         [cleanEmail, cleanCpf]
@@ -218,7 +209,6 @@ router.post("/register", async (req, res) => {
         });
       }
 
-      // Validação prévia de unicidade de CREF para personal
       if (tipo === "personal" && cleanCref) {
         const existingCref = await client.query(
           "SELECT id FROM perfis_personais WHERE cref = $1",
@@ -243,7 +233,6 @@ router.post("/register", async (req, res) => {
       const usuarioId = Number(novoUsuario.id);
 
       if (tipo === "student") {
-        // RN06: Cálculo metabólico automático inicial
         const metasIniciais = calcularMetasNutricionais({
           peso_kg: Number(peso_kg),
           altura_cm: normalizedHeight,
@@ -313,7 +302,6 @@ router.post("/register", async (req, res) => {
         perfilData = perfilResult.rows[0];
       }
 
-      // Cria sessão inicial em banco dentro da transação
       await client.query(
         `INSERT INTO sessoes (token, usuario_id, expira_em)
          VALUES ($1, $2, $3)`,
@@ -371,7 +359,6 @@ router.post("/register", async (req, res) => {
       client.release();
     }
 
-    // RN09: Trilha de auditoria no cadastro
     await logAudit({
       usuarioId: Number(novoUsuario.id),
       operacao: "CADASTRO_USUARIO",
@@ -379,7 +366,6 @@ router.post("/register", async (req, res) => {
       ip: req.ip,
     });
 
-    // Sessão cookie apenas após commit bem-sucedido
     setSessionCookie(req, res, sessionToken);
 
     return res.status(201).json({
@@ -404,7 +390,6 @@ router.post("/register", async (req, res) => {
   }
 });
 
-// POST /api/auth/login
 router.post("/login", async (req, res) => {
   try {
     const { identifier, email, cpf, senha } = req.body;
@@ -419,7 +404,6 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // RN01: Validação do formato sintático da credencial
     const isValidId = validateLoginIdentifier(loginIdentifier);
 
     if (!isValidId) {
@@ -466,7 +450,6 @@ router.post("/login", async (req, res) => {
       [sessionToken, Number(usuario.id), expiraEm]
     );
 
-    // RN09: Trilha de auditoria no login
     await logAudit({
       usuarioId: Number(usuario.id),
       operacao: "LOGIN_EFETUADO",
@@ -513,7 +496,6 @@ router.post("/login", async (req, res) => {
   }
 });
 
-// POST /api/auth/logout
 router.post("/logout", async (req, res) => {
   try {
     const token =
@@ -533,7 +515,6 @@ router.post("/logout", async (req, res) => {
   }
 });
 
-// GET /api/auth/me
 router.get("/me", requireAuth, async (req, res) => {
   try {
     const usuarioId = req.user.id;
@@ -565,7 +546,6 @@ router.get("/me", requireAuth, async (req, res) => {
   }
 });
 
-// POST /api/auth/recuperar-senha (RN13, UC03)
 router.post("/recuperar-senha", async (req, res) => {
   try {
     const { email } = req.body;
@@ -606,28 +586,24 @@ router.post("/recuperar-senha", async (req, res) => {
       .createHash("sha256")
       .update(rawToken)
       .digest("hex");
-    const expiraEm = new Date(Date.now() + 60 * 60 * 1000); // 1 hora de validade
+    const expiraEm = new Date(Date.now() + 60 * 60 * 1000);
 
-    // Invalida tokens anteriores não usados
     await query(
       "UPDATE tokens_recuperacao_senha SET usado = TRUE WHERE usuario_id = $1 AND usado = FALSE",
       [user.id]
     );
 
-    // Insere novo token seguro
     await query(
       `INSERT INTO tokens_recuperacao_senha (usuario_id, token_hash, expira_em)
        VALUES ($1, $2, $3)`,
       [user.id, tokenHash, expiraEm]
     );
 
-    // Dispara e-mail de recuperação
     const delivery = await sendPasswordResetEmail({
       to: user.email,
       token: rawToken,
     });
 
-    // Trilha de auditoria
     await logAudit({
       usuarioId: Number(user.id),
       operacao: "SOLICITACAO_RECUPERACAO_SENHA",
@@ -653,7 +629,6 @@ router.post("/recuperar-senha", async (req, res) => {
   }
 });
 
-// POST /api/auth/redefinir-senha (RN13, RN02, UC03)
 router.post("/redefinir-senha", async (req, res) => {
   try {
     const { token, novaSenha } = req.body;
@@ -725,7 +700,6 @@ router.post("/redefinir-senha", async (req, res) => {
           .status(400)
           .json({ error: "Token expirado ou já utilizado." });
       }
-      // Atualiza senha do usuário
       await client.query(
         "UPDATE usuarios SET senha_hash = $1, atualizado_em = CURRENT_TIMESTAMP WHERE id = $2",
         [senhaHash, tokenRecord.usuario_id]
@@ -737,7 +711,6 @@ router.post("/redefinir-senha", async (req, res) => {
         [tokenRecord.id]
       );
 
-      // Invalida todas as sessões ativas do usuário por segurança
       await client.query("DELETE FROM sessoes WHERE usuario_id = $1", [
         tokenRecord.usuario_id,
       ]);
@@ -750,7 +723,6 @@ router.post("/redefinir-senha", async (req, res) => {
       client.release();
     }
 
-    // Registra na auditoria
     await logAudit({
       usuarioId: Number(tokenRecord.usuario_id),
       operacao: "REDEFINICAO_SENHA_CONCLUIDA",

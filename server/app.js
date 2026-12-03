@@ -19,7 +19,6 @@ import { transactionalMutation } from "./middleware/transaction.js";
 export function createApp() {
   const app = express();
 
-  // Middlewares básicos
   app.disable("x-powered-by");
   app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -30,14 +29,10 @@ export function createApp() {
   app.use(express.json({ limit: "256kb" }));
   app.use(cookieParser());
 
-  // Proteção CSRF / validação de Origem nas mutações
   app.use(csrfProtection);
-
-  // Middleware de identificação e validação de sessão em banco
   app.use(authenticate);
   app.use("/api", transactionalMutation);
 
-  // Healthcheck da API e banco
   app.get("/api/health", async (_req, res) => {
     const pool = getPool();
     if (!pool) {
@@ -50,7 +45,6 @@ export function createApp() {
     }
 
     try {
-      // Validação estrita com SELECT 1 (somente leitura, sem efeito colateral de escrita)
       await pool.query("SELECT 1");
       return res.status(200).json({
         status: "ok",
@@ -67,7 +61,6 @@ export function createApp() {
     }
   });
 
-  // Rotas de API
   app.use("/api/auth", authRateLimit(), authRoutes);
   app.use("/api/usuarios", usuariosRoutes);
   app.use("/api/aluno", alunoRoutes);
@@ -78,7 +71,6 @@ export function createApp() {
   app.use("/api/exercicios", exerciciosRoutes);
   app.use("/api/feedbacks", feedbackRoutes);
 
-  // Handler de erros global
   app.use((err, _req, res, _next) => {
     console.error("Unhandled API Error:", err);
     return res.status(err.status || 500).json({

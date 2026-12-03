@@ -1,7 +1,4 @@
-/**
- * Serviço de Recomendação de Treinos por Inteligência Artificial (FitTrack)
- * Atende RF03, UC17 com backend seguro, chave isolada e validação de schema estruturado.
- */
+// Serviço de recomendação de treinos por IA
 
 import { normalizeSearch } from "./exerciseCatalog.js";
 
@@ -23,9 +20,6 @@ function resolverExercicioCatalogo(ex, byId, byName) {
   return null;
 }
 
-/**
- * Valida e sanitiza o schema do treino recomendado pela IA
- */
 export function normalizarTreinoIA(raw, exerciciosDisponiveis = []) {
   if (!raw || typeof raw !== "object") {
     throw new Error("Resposta da IA em formato inválido.");
@@ -120,9 +114,6 @@ export function normalizarTreinoIA(raw, exerciciosDisponiveis = []) {
   };
 }
 
-/**
- * Gerador de treino mock estruturado para quando não houver chave de LLM ou em testes
- */
 function gerarTreinoMock(objetivo = "Hipertrofia") {
   const treinosPorObjetivo = {
     Hipertrofia: {
@@ -246,9 +237,6 @@ function selecionarExerciciosVariados(
   }));
 }
 
-/**
- * Orquestra a requisição à IA (com fallback em cadeia para modelos mais leves)
- */
 export async function gerarRecomendacaoTreino({
   aluno = {},
   historico = [],
@@ -264,7 +252,6 @@ export async function gerarRecomendacaoTreino({
   const hasCatalog =
     Array.isArray(exerciciosDisponiveis) && exerciciosDisponiveis.length > 0;
 
-  // Se houver chave Gemini / LLM em produção, consulta a API com fallback para modelos mais leves
   if (apiKey && process.env.AI_MODE !== "mock") {
     const catalogText = hasCatalog
       ? "\n\nExercícios registrados no banco de dados (use EXCLUSIVAMENTE itens desta lista; retorne o 'exercise_id' e o 'nome' exatos):\n" +
@@ -362,7 +349,6 @@ export async function gerarRecomendacaoTreino({
     }
   }
 
-  // Fallback / Adaptador Mock determinístico seguro
   if (hasCatalog) {
     const sample = selecionarExerciciosVariados(exerciciosDisponiveis, {
       restricoes,

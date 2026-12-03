@@ -46,14 +46,11 @@ router.get("/eventos", (req, res) => {
   });
 });
 
-// Helper para validar autorização de comunicação entre pares
 async function checkChatAuthorization(userId1, userId2, userRole) {
-  // O perfil administrador não autoriza acesso às conversas privadas.
   if (userRole === "admin") {
     return false;
   }
 
-  // Verifica se há vínculo ativo entre aluno e personal
   const linkCheck = await query(
     `SELECT id FROM vinculos_aluno_personal
      WHERE ((aluno_id = $1 AND personal_id = $2) OR (aluno_id = $2 AND personal_id = $1))
@@ -64,7 +61,6 @@ async function checkChatAuthorization(userId1, userId2, userRole) {
   return linkCheck.rows.length > 0;
 }
 
-// GET /api/chat/conversas
 router.get("/conversas", async (req, res) => {
   try {
     const userId = req.user.id;
@@ -119,7 +115,6 @@ router.get("/conversas", async (req, res) => {
   }
 });
 
-// GET /api/chat/mensagens?com=:usuarioId
 router.get("/mensagens", async (req, res) => {
   try {
     const userId = req.user.id;
@@ -131,7 +126,6 @@ router.get("/mensagens", async (req, res) => {
         .json({ error: "Parâmetro ?com=:usuarioId é obrigatório." });
     }
 
-    // Regra inegociável de isolamento: usuário só pode ler mensagens de interlocutor autorizado
     const autorizado = await checkChatAuthorization(
       userId,
       interlocutorId,
@@ -145,7 +139,6 @@ router.get("/mensagens", async (req, res) => {
       });
     }
 
-    // Busca histórico ordenado cronologicamente
     const result = await query(
       `SELECT m.id, m.remetente_id, m.destinatario_id, m.tipo, m.texto, m.video_url,
               m.enviado_em, m.lido, u.nome AS remetente_nome
@@ -158,7 +151,6 @@ router.get("/mensagens", async (req, res) => {
       [userId, interlocutorId]
     );
 
-    // Marca as mensagens recebidas como lidas
     await query(
       `UPDATE mensagens_chat
        SET lido = TRUE
@@ -175,7 +167,6 @@ router.get("/mensagens", async (req, res) => {
   }
 });
 
-// POST /api/chat/mensagens
 router.post("/mensagens", async (req, res) => {
   try {
     const userId = req.user.id;
@@ -193,7 +184,6 @@ router.post("/mensagens", async (req, res) => {
       });
     }
 
-    // Regra inegociável de isolamento: envio somente entre pares autorizados
     const autorizado = await checkChatAuthorization(
       userId,
       destId,

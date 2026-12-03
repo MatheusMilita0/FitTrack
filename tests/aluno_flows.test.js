@@ -24,7 +24,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
         implementation: (x) => (Array.isArray(x) ? x : [x]),
       });
     } catch {
-      // Ignora se já registrado
     }
     try {
       cat.registerOperator({
@@ -51,7 +50,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
         },
       });
     } catch {
-      // Ignora se já registrado
     }
   });
 
@@ -69,7 +67,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       tipo: "student",
     });
 
-    // 1. Adiciona hidratação
     const hidra1 = await request(app)
       .post("/api/aluno/hidratacao")
       .set("Cookie", aluno.cookie)
@@ -77,7 +74,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     expect(hidra1.status).toBe(200);
     expect(Number(hidra1.body.nutricao.agua_ml)).toBe(500);
 
-    // 2. Incrementa hidratação
     const hidra2 = await request(app)
       .post("/api/aluno/hidratacao")
       .set("Cookie", aluno.cookie)
@@ -85,7 +81,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     expect(hidra2.status).toBe(200);
     expect(Number(hidra2.body.nutricao.agua_ml)).toBe(750);
 
-    // 3. Adiciona refeição
     const mealRes = await request(app)
       .post("/api/aluno/refeicoes")
       .set("Cookie", aluno.cookie)
@@ -101,7 +96,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     expect(Number(mealRes.body.nutricao.calorias_consumidas)).toBe(550);
     expect(mealRes.body.nutricao.refeicoes.length).toBe(1);
 
-    // 4. Carrega dashboard do aluno e confirma valores consolidados reais
     const dashRes = await request(app)
       .get("/api/aluno/dashboard")
       .set("Cookie", aluno.cookie);
@@ -119,7 +113,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       tipo: "student",
     });
 
-    // Insere um treino modelo
     const treinoRes = await pool.query(
       `INSERT INTO treinos (criador_id, titulo, nivel, e_modelo)
        VALUES ($1, 'Treino A - Peito', 'Intermediário', TRUE)
@@ -128,7 +121,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     );
     const treinoId = treinoRes.rows[0].id;
 
-    // Registra execução concluída com séries e cargas reais
     const execRes = await request(app)
       .post("/api/aluno/treinos/execucao")
       .set("Cookie", aluno.cookie)
@@ -142,7 +134,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       });
     expect(execRes.status).toBe(201);
 
-    // Consulta histórico
     const histRes = await request(app)
       .get("/api/aluno/historico")
       .set("Cookie", aluno.cookie);
@@ -164,7 +155,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       atuacao_principal: "Musculação",
     });
 
-    // Ativa e valida o personal para operações protegidas
     await pool.query(
       "UPDATE perfis_personais SET status_cref = 'Validado' WHERE usuario_id = $1",
       [personal.user.id]
@@ -182,7 +172,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       tipo: "student",
     });
 
-    // 1. Aluno solicita vínculo
     const reqVinculo = await request(app)
       .post("/api/aluno/vincular-personal")
       .set("Cookie", aluno.cookie)
@@ -191,14 +180,12 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     expect(reqVinculo.body.vinculo.status).toBe("pending");
     const vinculoId = reqVinculo.body.vinculo.id;
 
-    // 2. Personal lista alunos pendentes
     const pendentes = await request(app)
       .get("/api/personal/alunos?status=pending")
       .set("Cookie", personal.cookie);
     expect(pendentes.status).toBe(200);
     expect(pendentes.body.length).toBe(1);
 
-    // 3. Personal aceita vínculo
     const aceitaRes = await request(app)
       .patch(`/api/personal/vinculos/${vinculoId}`)
       .set("Cookie", personal.cookie)
@@ -206,7 +193,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     expect(aceitaRes.status).toBe(200);
     expect(aceitaRes.body.vinculo.status).toBe("active");
 
-    // 4. Personal cria treino e atribui ao aluno
     const treinoRes = await request(app)
       .post("/api/personal/treinos")
       .set("Cookie", personal.cookie)
@@ -235,7 +221,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       });
     expect(atribuirRes.status).toBe(201);
 
-    // 5. Aluno verifica treino atribuído
     const alunoTreinos = await request(app)
       .get("/api/aluno/treinos")
       .set("Cookie", aluno.cookie);
@@ -245,7 +230,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
   });
 
   it("administrador pode moderar contas, validar CREF e visualizar métricas", async () => {
-    // Insere admin diretamente no banco (simulando bootstrap CLI)
     const adminRes = await pool.query(
       `INSERT INTO usuarios (nome, cpf, email, senha_hash, tipo, status)
        VALUES ('Admin Geral', '000.111.222-85', 'admin@fittrack.com', 'hash', 'admin', 'Ativo')
@@ -253,7 +237,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     );
     const adminId = adminRes.rows[0].id;
 
-    // Cria sessão do admin
     await pool.query(
       `INSERT INTO sessoes (token, usuario_id, expira_em)
        VALUES ('admin-token', $1, CURRENT_TIMESTAMP + INTERVAL '1 day')`,
@@ -261,7 +244,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     );
     const adminCookie = ["fittrack_session=admin-token; Path=/; HttpOnly"];
 
-    // Cadastra personal pendente
     const personal = await cadastrar({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
       nome: "Personal Para Validar",
       cpf: "303.303.303-22",
@@ -273,7 +255,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
       atuacao_principal: "Funcional",
     });
 
-    // Admin valida o CREF do personal
     const validaCref = await request(app)
       .patch(`/api/admin/personais/${personal.user.id}/validar-cref`)
       .set("Cookie", adminCookie)
@@ -281,7 +262,6 @@ describe("Fluxos Críticos do Aluno, Personal e Administrador", () => {
     expect(validaCref.status).toBe(200);
     expect(validaCref.body.perfil.status_cref).toBe("Validado");
 
-    // Admin consulta KPIs globais da plataforma
     const statsRes = await request(app)
       .get("/api/admin/estatisticas")
       .set("Cookie", adminCookie);

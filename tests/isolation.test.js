@@ -15,7 +15,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     pool = env.pool;
   });
 
-  // Helper para cadastrar e obter cookie
   async function cadastrarUsuario(dados) {
     const res = await request(app).post("/api/auth/register").send(dados);
     return {
@@ -73,7 +72,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       atuacao_principal: "Geral",
     });
 
-    // Ativa e valida o personal para permitir criação de treino
     await pool.query(
       "UPDATE perfis_personais SET status_cref = 'Validado' WHERE usuario_id = $1",
       [personal.user.id]
@@ -91,7 +89,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       tipo: "student",
     });
 
-    // Cria um treino com o Personal A
     const treinoRes = await request(app)
       .post("/api/personal/treinos")
       .set("Cookie", personal.cookie)
@@ -101,7 +98,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       });
     const treinoId = treinoRes.body.treino.id;
 
-    // Tenta atribuir ao Aluno B (SEM vínculo ativo)
     const atribuirRes = await request(app)
       .post("/api/personal/treinos/atribuir")
       .set("Cookie", personal.cookie)
@@ -135,7 +131,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       tipo: "student",
     });
 
-    // Tenta enviar mensagem sem vínculo ativo
     const msgRes = await request(app)
       .post("/api/chat/mensagens")
       .set("Cookie", aluno.cookie)
@@ -147,14 +142,12 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(msgRes.status).toBe(403);
     expect(msgRes.body.error).toMatch(/acesso negado/i);
 
-    // Agora cria vínculo com status 'active'
     await pool.query(
       `INSERT INTO vinculos_aluno_personal (aluno_id, personal_id, status)
        VALUES ($1, $2, 'active')`,
       [aluno.user.id, personal.user.id]
     );
 
-    // Com vínculo ativo, envio deve suceder
     const msgOk = await request(app)
       .post("/api/chat/mensagens")
       .set("Cookie", aluno.cookie)
@@ -187,7 +180,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(res.body.error).toMatch(/CSRF/i);
   });
 
-  // Helper para criar administrador e obter cookie de sessão
   async function criarAdmin() {
     const res = await pool.query(
       `INSERT INTO usuarios (nome, cpf, email, senha_hash, tipo, status)
@@ -206,7 +198,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     };
   }
 
-  // 1. Invariante Personal Pendente (RBAC / Auth)
   it("personal pendente de validação CREF não lista alunos nem cria treinos, mas acessa /api/auth/me e logout; passa após validação CREF", async () => {
     const personal = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
       nome: "Personal Pendente",
@@ -219,7 +210,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       atuacao_principal: "Hipertrofia",
     });
 
-    // 1. Acesso a /api/auth/me é permitido mesmo com status Pendente
     const meRes = await request(app)
       .get("/api/auth/me")
       .set("Cookie", personal.cookie);
@@ -227,7 +217,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(meRes.body.user.status).toBe("Pendente");
     expect(meRes.body.profile.status_cref).toBe("Pendente");
 
-    // 2. Ações protegidas bloqueadas para status Pendente
     const alunosRes = await request(app)
       .get("/api/personal/alunos")
       .set("Cookie", personal.cookie);
@@ -244,7 +233,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(treinoRes.status).toBe(403);
     expect(treinoRes.body.error).toMatch(/pendente|inativo|acesso negado/i);
 
-    // 3. Admin valida o CREF
     const admin = await criarAdmin();
     const validaRes = await request(app)
       .patch(`/api/admin/personais/${personal.user.id}/validar-cref`)
@@ -253,7 +241,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(validaRes.status).toBe(200);
     expect(validaRes.body.perfil.status_cref).toBe("Validado");
 
-    // 4. Após validação do CREF (status torna-se Ativo), ações protegidas passam
     const alunosApos = await request(app)
       .get("/api/personal/alunos")
       .set("Cookie", personal.cookie);
@@ -269,14 +256,12 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(treinoApos.status).toBe(201);
     expect(treinoApos.body.treino.titulo).toBe("Treino Personal Validado");
 
-    // 5. Logout continua acessível
     const logoutRes = await request(app)
       .post("/api/auth/logout")
       .set("Cookie", personal.cookie);
     expect(logoutRes.status).toBe(200);
   });
 
-  // 2. Invariantes Admin (moderação de status, validação de CREF e invalidação de sessões)
   it("admin não pode ativar personal sem CREF validado via PATCH /api/admin/usuarios/:id/status", async () => {
     const admin = await criarAdmin();
     const personal = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
@@ -290,7 +275,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       atuacao_principal: "Pilates",
     });
 
-    // Admin tenta ativar o personal cujo CREF ainda está Pendente
     const ativaRes = await request(app)
       .patch(`/api/admin/usuarios/${personal.user.id}/status`)
       .set("Cookie", admin.cookie)
@@ -298,11 +282,9 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(ativaRes.status).toBe(400);
     expect(ativaRes.body.error).toMatch(/CREF validado/i);
 
-    // Confirma que status do usuário permanece Pendente no banco
     const userDb = await pool.query("SELECT status FROM usuarios WHERE id = $1", [personal.user.id]);
     expect(userDb.rows[0].status).toBe("Pendente");
 
-    // Admin pode bloquear o personal normalmente
     const blockRes = await request(app)
       .patch(`/api/admin/usuarios/${personal.user.id}/status`)
       .set("Cookie", admin.cookie)
@@ -324,18 +306,15 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       atuacao_principal: "Musculação",
     });
 
-    // Valida o CREF tornando o personal Ativo
     await request(app)
       .patch(`/api/admin/personais/${personal.user.id}/validar-cref`)
       .set("Cookie", admin.cookie)
       .send({ status_cref: "Validado" });
 
-    // Confirma que personal está Ativo e sessão válida
     const meOk = await request(app).get("/api/auth/me").set("Cookie", personal.cookie);
     expect(meOk.status).toBe(200);
     expect(meOk.body.user.status).toBe("Ativo");
 
-    // Admin rejeita o CREF
     const rejRes = await request(app)
       .patch(`/api/admin/personais/${personal.user.id}/validar-cref`)
       .set("Cookie", admin.cookie)
@@ -343,11 +322,9 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(rejRes.status).toBe(200);
     expect(rejRes.body.perfil.status_cref).toBe("Rejeitado");
 
-    // Verifica que usuário perdeu status Ativo no banco (passou a Pendente)
     const userCheck = await pool.query("SELECT status FROM usuarios WHERE id = $1", [personal.user.id]);
     expect(userCheck.rows[0].status).toBe("Pendente");
 
-    // Verifica que a sessão anterior foi invalidada (não existe mais no banco de sessoes)
     const meAposRejeicao = await request(app)
       .get("/api/auth/me")
       .set("Cookie", personal.cookie);
@@ -367,25 +344,21 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       atuacao_principal: "Crossfit",
     });
 
-    // Bloqueia a conta do personal pelo admin
     await request(app)
       .patch(`/api/admin/usuarios/${personal.user.id}/status`)
       .set("Cookie", admin.cookie)
       .send({ status: "Bloqueado" });
 
-    // Valida o CREF enquanto a conta está Bloqueada
     const valRes = await request(app)
       .patch(`/api/admin/personais/${personal.user.id}/validar-cref`)
       .set("Cookie", admin.cookie)
       .send({ status_cref: "Validado" });
     expect(valRes.status).toBe(200);
 
-    // Conta deve permanecer Bloqueada (invariante preservada)
     const userDb = await pool.query("SELECT status FROM usuarios WHERE id = $1", [personal.user.id]);
     expect(userDb.rows[0].status).toBe("Bloqueado");
   });
 
-  // 3. Invariante Execução de Treino pelo Aluno
   it("aluno não pode registrar execução de treino de terceiro que não é modelo nem atribuído", async () => {
     const aluno1 = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
       nome: "Aluno ",
@@ -403,7 +376,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       tipo: "student",
     });
 
-    // Cria treino privado pertencente ao Aluno 1 (não é modelo)
     const treinoPrivado = await pool.query(
       `INSERT INTO treinos (criador_id, titulo, nivel, e_modelo)
        VALUES ($1, 'Treino Privado Aluno 1', 'Avançado', FALSE)
@@ -412,7 +384,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     );
     const treinoId = treinoPrivado.rows[0].id;
 
-    // Aluno 2 tenta executar o treino de Aluno 1 (não atribuído a ele e não é modelo)
     const execRes = await request(app)
       .post("/api/aluno/treinos/execucao")
       .set("Cookie", aluno2.cookie)
@@ -425,7 +396,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(execRes.status).toBe(403);
     expect(execRes.body.error).toMatch(/acesso negado|não disponível/i);
 
-    // Confirma que nenhuma execução foi registrada
     const dbExecs = await pool.query("SELECT * FROM execucoes_treino WHERE treino_id = $1", [treinoId]);
     expect(dbExecs.rows.length).toBe(0);
   });
@@ -439,7 +409,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       tipo: "student",
     });
 
-    // 1. Treino modelo da biblioteca (e_modelo = TRUE)
     const treinoModelo = await pool.query(
       `INSERT INTO treinos (criador_id, titulo, nivel, e_modelo)
        VALUES ($1, 'Treino Modelo Global', 'Iniciante', TRUE)
@@ -459,7 +428,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(execModelo.status).toBe(201);
     expect(execModelo.body.message).toMatch(/sucesso/i);
 
-    // 2. Treino de terceiro atribuído ativamente ao aluno
     const instrutor = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
       nome: "Instrutor Atribuidor",
       cpf: "444.000.444-08",
@@ -495,7 +463,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       });
     expect(execAtribuido.status).toBe(201);
 
-    // 3. Atribuição inativa deve ser rejeitada
     await pool.query(
       `UPDATE atribuicoes_treino SET ativo = FALSE WHERE treino_id = $1 AND aluno_id = $2`,
       [atribuidoId, aluno.user.id]
@@ -512,7 +479,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(execInativo.status).toBe(403);
   });
 
-  // 4. Invariante Chat (bloqueio de vídeo e garantia de texto puro)
   it("chat rejeita payload com vídeo retornando 501 e força tipo texto com vídeo nulo para mensagens válidas", async () => {
     const personal = await cadastrarUsuario({data_nascimento:"2000-01-15",sexo_metabolico:"masculino",peso_kg:70,altura_cm:175,
       nome: "Personal Chat Video",
@@ -533,14 +499,12 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
       tipo: "student",
     });
 
-    // Cria vínculo ativo entre aluno e personal
     await pool.query(
       `INSERT INTO vinculos_aluno_personal (aluno_id, personal_id, status)
        VALUES ($1, $2, 'active')`,
       [aluno.user.id, personal.user.id]
     );
 
-    // 1. Tenta enviar mensagem com tipo video_feedback -> 501
     const resTipoVideo = await request(app)
       .post("/api/chat/mensagens")
       .set("Cookie", aluno.cookie)
@@ -552,7 +516,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(resTipoVideo.status).toBe(400);
     expect(resTipoVideo.body.error).toMatch(/HTTPS/i);
 
-    // 2. Tenta enviar mensagem com video_url arbitrário -> 501
     const resUrlVideo = await request(app)
       .post("/api/chat/mensagens")
       .set("Cookie", aluno.cookie)
@@ -564,7 +527,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(resUrlVideo.status).toBe(201);
     expect(resUrlVideo.body.mensagem.tipo).toBe("video_feedback");
 
-    // 3. Envia mensagem válida de texto mesmo passando outro tipo arbitrário
     const resTexto = await request(app)
       .post("/api/chat/mensagens")
       .set("Cookie", aluno.cookie)
@@ -577,7 +539,6 @@ describe("Isolamento de Papéis, Vínculos e Segurança (/api/*)", () => {
     expect(resTexto.body.mensagem.tipo).toBe("texto");
     expect(resTexto.body.mensagem.video_url).toBeNull();
 
-    // Confirma integridade no banco de dados
     const msgDb = await pool.query(
       "SELECT tipo, video_url, texto FROM mensagens_chat WHERE id = $1",
       [resTexto.body.mensagem.id]

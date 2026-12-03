@@ -1,26 +1,11 @@
-/**
- * Serviço de Integração Externa para Validação Profissional de CREF (FitTrack)
- * Atende RN05 e UC04 com timeouts, retry com limite e adaptador mock transparente.
- */
-
 export function isValidCrefFormat(cref) {
   if (!cref || typeof cref !== "string") return false;
   const clean = cref.trim().toUpperCase();
-  // Formato padrão nacional do CREF: 123456-G/SP ou similar
   const crefRegex = /^\d{4,7}-[A-Z]\/[A-Z]{2}$/;
   return crefRegex.test(clean);
 }
 
-/**
- * Consulta a entidade ou serviço externo regulador de CREF.
- * Trata os estados: 'Validado', 'Rejeitado', 'Pendente', 'Indisponivel', 'Timeout'.
- *
- * @param {Object} params
- * @param {string} params.cref - Número de registro profissional
- * @param {string} params.area_formacao - Área de graduação
- * @param {string} params.nome - Nome do profissional
- * @returns {Promise<{ status: string, detalhe?: string, mock: boolean }>}
- */
+// Consulta o serviço externo de CREF com fallback mock em ambiente local.
 export async function validarCrefExterno({ cref, area_formacao, nome }) {
   const cleanCref = String(cref || "")
     .trim()
@@ -37,12 +22,11 @@ export async function validarCrefExterno({ cref, area_formacao, nome }) {
 
   const externalUrl = process.env.CREF_SERVICE_URL;
 
-  // Se houver endpoint real configurado e não estivermos forçando mock
   if (externalUrl && process.env.CREF_MODE !== "mock") {
     const maxRetries = 2;
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000); // Timeout estrito de 5 segundos
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
 
       try {
         console.log(
@@ -119,7 +103,7 @@ export async function validarCrefExterno({ cref, area_formacao, nome }) {
     }
   }
 
-  // Adaptador MOCK transparente e testável para ambiente local e testes
+  // Mock para ambiente local e testes
   if (cleanCref.includes("REJEIT") || cleanCref.startsWith("000000")) {
     return {
       status: "Rejeitado",

@@ -25,7 +25,6 @@ async function activeFeedback(id, personalId) {
   ).rows[0];
 }
 
-// GET /api/personal/dashboard
 router.get("/dashboard", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -45,7 +44,6 @@ router.get("/dashboard", async (req, res) => {
       [personalId]
     );
 
-    // Contagem real de feedbacks pendentes de visualização ou resposta
     const feedbacksRes = await query(
       `SELECT COUNT(*) AS pendentes
        FROM feedbacks_treino
@@ -67,7 +65,6 @@ router.get("/dashboard", async (req, res) => {
   }
 });
 
-// GET /api/personal/alunos
 router.get("/alunos", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -104,7 +101,6 @@ router.get("/alunos", async (req, res) => {
   }
 });
 
-// GET /api/personal/alunos/:id/evolucao (RF10)
 router.get("/alunos/:id/evolucao", async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -160,7 +156,6 @@ router.post("/alunos/:id/recomendacao-ia", async (req, res) => {
   }
 });
 
-// PATCH /api/personal/vinculos/:id
 router.patch("/vinculos/:id", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -173,7 +168,6 @@ router.patch("/vinculos/:id", async (req, res) => {
       });
     }
 
-    // Regra inegociável de isolamento: Personal só altera vínculos dele próprio
     const vinculoAtual = await query(
       "SELECT id, aluno_id FROM vinculos_aluno_personal WHERE id = $1 AND personal_id = $2",
       [vinculoId, personalId]
@@ -221,7 +215,6 @@ router.patch("/vinculos/:id", async (req, res) => {
       );
     }
 
-    // RN09: Trilha de auditoria
     await logAudit({
       usuarioId: personalId,
       operacao: "ALTERAR_STATUS_VINCULO",
@@ -241,7 +234,6 @@ router.patch("/vinculos/:id", async (req, res) => {
   }
 });
 
-// POST /api/personal/treinos
 router.post("/treinos", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -336,7 +328,6 @@ router.post("/treinos", async (req, res) => {
 
       novoTreino.exercicios = exerciciosInseridos;
 
-      // RN09: Trilha de auditoria
       await logAudit({
         usuarioId: personalId,
         operacao: "CRIAR_TREINO",
@@ -365,7 +356,6 @@ router.post("/treinos", async (req, res) => {
   }
 });
 
-// PUT /api/personal/treinos/:id (RF08 - Editar treino do personal)
 router.put("/treinos/:id", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -380,7 +370,6 @@ router.put("/treinos/:id", async (req, res) => {
       exercicios,
     } = req.body;
 
-    // Isolamento: Treino deve pertencer ao personal logado
     const checkTreino = await query(
       "SELECT id FROM treinos WHERE id = $1 AND criador_id = $2",
       [treinoId, personalId]
@@ -430,7 +419,6 @@ router.put("/treinos/:id", async (req, res) => {
         ]
       );
 
-      // Se nova lista de exercícios fornecida, substitui atomicamente
       let exerciciosFinais = [];
       if (Array.isArray(exercicios)) {
         await client.query(
@@ -501,7 +489,6 @@ router.put("/treinos/:id", async (req, res) => {
   }
 });
 
-// DELETE /api/personal/treinos/:id (RF08 - Excluir treino do personal)
 router.delete("/treinos/:id", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -546,7 +533,6 @@ router.delete("/treinos/:id", async (req, res) => {
   }
 });
 
-// GET /api/personal/treinos
 router.get("/treinos", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -612,12 +598,10 @@ router.post("/treinos/atribuir", async (req, res) => {
   }
 });
 
-// GET /api/personal/feedbacks (RF04, RF07, RF10)
 router.get("/feedbacks", async (req, res) => {
   try {
     const personalId = req.user.id;
 
-    // Busca feedbacks estruturados da tabela feedbacks_treino
     const feedbacksRes = await query(
       `SELECT f.*, u.nome AS aluno_nome, u.email AS aluno_email,
               t.titulo AS treino_titulo, e.duracao_segundos, e.concluido_em AS treino_concluido_em
@@ -638,7 +622,6 @@ router.get("/feedbacks", async (req, res) => {
   }
 });
 
-// PATCH /api/personal/feedbacks/:id/visualizar (RN14)
 router.patch("/feedbacks/:id/visualizar", async (req, res) => {
   try {
     const personalId = req.user.id;
@@ -673,7 +656,6 @@ router.patch("/feedbacks/:id/visualizar", async (req, res) => {
   }
 });
 
-// PATCH /api/personal/feedbacks/:id/responder (RF04, RF07)
 router.patch("/feedbacks/:id/responder", async (req, res) => {
   try {
     const personalId = req.user.id;
