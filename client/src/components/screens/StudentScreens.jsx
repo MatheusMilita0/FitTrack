@@ -993,6 +993,12 @@ export function NutritionScreen({ go, back, notify }) {
         back={back}
       />
 
+      <p className="inline-banner warning" role="note">
+        As metas e cálculos nutricionais são recomendações estimadas.
+        Recomenda-se consultar um nutricionista ou profissional de saúde
+        habilitado.
+      </p>
+
       {!!data?.nutricao_hoje?.nutrientes_totais?.ausentes?.length && (
         <p className="inline-banner warning">
           O diário contém nutrientes não informados pela fonte. Alguns totais
